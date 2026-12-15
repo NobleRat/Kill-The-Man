@@ -504,3 +504,5 @@ func _respawn() -> void:
 	# კამერის ახალი სამიზნე უკვე ცნობილია. პირველივე კადრი ამ პოზიციიდან დაიწყოს.
 	$Camera2D.reset_smoothing()
 	$Camera2D.reset_physics_interpolation()
+	# Multiple physics ticks can run before the next rendered frame.
+	$Camera2D.force_update_scroll()

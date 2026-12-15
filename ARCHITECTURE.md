@@ -1,36 +1,56 @@
-# Kill The Humans — architecture review
+# Kill The Humans — architecture
 
-Reviewed 15 December 2026 against `ef26f45` with Godot 4.7.2. This describes the running project. [ROADMAP.md](ROADMAP.md) covers proposed changes.
+Updated 15 December 2026 for M1, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
 
-**Keep the player and encounter systems. Add a world lifecycle before building more levels.** Both playable scenes are self-contained. Each creates a new player with full health, its own camera and HUD, and a fresh enemy population. No object currently remembers where the player entered, what they earned or what changed in another room. This is the main obstacle to a full Metroidvania.
+## Running the game
 
-## What runs
+**F5 starts [Game](levels/game.tscn) on the Bridge.** Go right. Jump onto the upper path to bypass the guard, clear the gap and walk into the gold arch. In the blue Sanctum, jump onto the dais and touch the beacon. The diamond fills and the label changes to “CHECKPOINT LIT”. Walk left through the west arch to return. A pit now returns you to the Bridge's east entrance. Losing all HP returns you to the Sanctum at full health. R starts a fresh run. Checkpoints are in memory only.
 
-[project.godot](project.godot) names the application `Shadow`, selects Godot 4.7 Forward Plus with D3D12 on Windows, enables physics interpolation and uses canvas-item stretching with an expanding aspect. The one autoload is [Effects](effects/effects.gd). The startup scene is [test_level.tscn](levels/test_level.tscn).
+[project.godot](project.godot) names the application `Shadow`, selects Forward Plus and D3D12 on Windows, enables physics interpolation and uses canvas-item stretching with an expanding aspect. [Effects](effects/effects.gd) remains the only autoload.
 
 ```text
 SceneTree root
-├── Effects                       persists across scene reloads
-└── TestLevel                     levels/level.gd
-    ├── Sky, FarLayer, MidLayer   gradient and repeating parallax
-    ├── Blocks                    nine instances of world/block.tscn
-    ├── Enemies                   four patrol, two melee, two ranged, one heavy
-    └── Player                    player/player.tscn
-        ├── CollisionShape2D      feet at the player origin
-        ├── Visual                shared flash material for this instance
-        │   ├── Sword             Blade and Hitbox/CollisionShape2D
-        │   └── Body              animated Sprite2D
-        ├── Camera2D              smoothed, 156 px above feet
-        └── HUD/HealthDisplay     CanvasLayer and Control
+├── Effects                       hitstop and camera shake
+└── Game                          levels/game.gd, inherits levels/level.gd
+    ├── Rooms                     one committed room
+    │   └── Bridge or Sanctum     levels/rooms/room.gd
+    │       ├── Background        shared parallax, room-specific palette
+    │       ├── Tiles/LedgeTrim   painted terrain and visible edges
+    │       ├── Entries           named Marker2D nodes at foot level
+    │       └── Doors, checkpoints, enemies and transient effects
+    ├── Player                    one instance for the entire run
+    │   ├── CollisionShape2D
+    │   ├── Visual                Sword, Blade, Hitbox and Body
+    │   ├── Camera2D              smoothed, 156 px above feet
+    │   └── HUD/HealthDisplay
+    └── Preview                   non-rendering SubViewport, separate World2D
 ```
 
-| Scene | Authoring model | Important details |
+| Room ID | Valid entry IDs and feet coordinates | Exit and landmarks |
 | --- | --- | --- |
-| [TestLevel](levels/test_level.tscn) | [Block](world/block.tscn) instances use an [editor tool script](world/block.gd) to synchronize drawing and a scene-local rectangle collider. | Spawn `(0, 480)`. The floor ends at x = 2400 and resumes at 2550. Enemy instances override some health, damage and patrol values. |
-| [TileLevel](levels/tile_level.tscn) | Separate playable scene using [Background](levels/background.tscn), a `TileMapLayer` and [grey_tiles.tres](world/tiles/grey_tiles.tres). | Spawn `(64, 480)`, one patrol enemy. Of 679 painted cells, 667 use solid tiles and 12 use one-way tops. Tiles are 32 px square. |
-| [node_2d.tscn](node_2d.tscn) | Empty Node2D. | No startup or gameplay reference found. |
+| [`bridge`](levels/rooms/bridge.tscn) | `Start` (240, 480), `East` (2224, 480) | EastDoor → `sanctum / West`. One-way path over a melee guard, then a 160 px gap from x = 1440 to 1600. |
+| [`sanctum`](levels/rooms/sanctum.tscn) | `West` (272, 480), `Beacon` (1200, 416) | WestDoor → `bridge / East`. The raised beacon is outside combat. |
 
-The levels share [level.gd](levels/level.gd), which only handles restart. TestLevel embeds a backdrop also represented in Background. Neither level connects to the other. Keep TestLevel as a reference for movement and encounters. TileLevel provides a working basis for hand-painted rooms.
+### Travel and validation
+
+1. [Game.travel](levels/game.gd#L38) accepts one request at a time. Doors listen for the persistent player. The request is deferred until the current physics step finishes so a lethal hit in that step can take priority.
+2. [Room.prepare](levels/rooms/room.gd#L27) checks the scene root, entry and checkpoint references and rejects embedded players and cameras. Game locks physics input, jump-event buffering and damage while staging the incoming room. The source stays in place.
+3. The preview viewport isolates destination physics. After registration, [spawn checks](levels/rooms/room.gd#L57) use the player's actual rectangle, room bounds, fall line, three floor rays and layers for obstacles, enemies and doors. The requested entrance and all checkpoint markers must pass. An invalid destination is discarded, the original room stays playable and `transition_failed(reason)` reports why. A bad initial entry has no safe source, so startup stays locked and reports the configuration error.
+4. On success Game frees the previous room, reparents the prepared scene into Rooms, binds its triggers, sets the player's effect parent and fall depth, applies camera bounds and places the player. After the swap `room_changed(room_id, entry_id)` signals that control has returned. Contact with a new beacon emits `checkpoint_activated(room_id, entry_id)`.
+5. [Camera framing](levels/game.gd#L157) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake while leaving hitstop timing intact.
+
+### Add a room in the Godot editor
+
+1. Duplicate [Bridge](levels/rooms/bridge.tscn) or [Sanctum](levels/rooms/sanctum.tscn) into `levels/rooms/`. Keep the root at the origin with unit scale and the room script attached. Remove unneeded instances. Game supplies the player, camera and HUD.
+2. Paint the Tiles layer with [grey_tiles.tres](world/tiles/grey_tiles.tres). Tiles are 32 px square with solid and one-way variants. [LedgeTrim](levels/rooms/ledge_trim.gd) follows the painted top edges. Set **Camera Bounds** and **Fall Y** on the room root. The latter applies to the player and room enemies.
+3. Under **Entries**, add direct `Marker2D` children. Their case-sensitive node names are the entry IDs. Put each origin on flat ground with room for the 42 × 96 collider, clear of door areas and enemy patrols. Leave a safe approach on either side.
+4. Add a unique key and the new PackedScene to **Game → Rooms** in the Inspector on [Game](levels/game.tscn). Use the root's exported dictionary, distinct from the Rooms child. Set **Start Room** and **Start Entry** together to test an alternate start.
+5. Instance [Door](levels/rooms/door.tscn) at floor height. Choose **Destination Room**, **Destination Entry** and the direction of the arrow. Add the reverse link in the other room. For a checkpoint, instance [Checkpoint](levels/rooms/checkpoint.tscn) and set **Entry Id** to a safe marker in the same room. Keep its activation area separate from doors.
+6. Run Game and approach both exits from both sides. Verify the new marker, fall return, death and re-entry. Room files are content scenes. F6 on a room alone does not create a player. The catalog holds PackedScene references, so the two rooms never need to preload each other.
+
+### Original test scenes
+
+[TestLevel](levels/test_level.tscn) and the [tile sandbox](levels/tile_level.tscn) still run directly with F6. Each owns its own player and reloads on death or R. TestLevel contains four patrol enemies, two melee, two ranged and one heavy. Its [Block tool](world/block.gd) keeps drawing and collision sizes synchronized. TileLevel uses [Background](levels/background.tscn) and a painted TileMapLayer. Neither sandbox needs the game manager. [node_2d.tscn](node_2d.tscn) is an unused empty scene.
 
 ## Player and controls
 
@@ -44,9 +64,9 @@ The levels share [level.gd](levels/level.gd), which only handles restart. TestLe
 | `attack` | J or left click | Both use cursor aim. Input can queue during a lock. Windup and active phases restrict running and dash start. Recovery allows a dash. |
 | `restart` | R | Reloads the current scene. |
 
-Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. A future menu or transition must account for both paths.
+Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. [The travel lock](player/player.gd#L457) suspends both paths on Player while leaving restart available on Game.
 
-**Physics order matters.** [Player lines 166–197](player/player.gd#L166) queue attack input, tick protection and stun timers, handle dash and attack locking, apply gravity outside dash, process jump and run, then call `move_and_slide()`. Wall cancellation, pose, blinking and the fall check follow. Sword and Body run their own physics callbacks. Starting a dash refreshes the pose immediately so the first afterimage captures it.
+**Physics order matters.** [Player lines 171–202](player/player.gd#L171) queue attack input, tick protection and stun timers, handle dash and attack locking, apply gravity outside dash, process jump and run, then call `move_and_slide()`. Wall cancellation, pose, blinking and the fall check follow. Sword and Body run their own physics callbacks. Starting a dash refreshes the pose immediately so the first afterimage captures it.
 
 ### Traversal measurements for room design
 
@@ -73,14 +93,15 @@ The input buffer lasts 200 ms. Chaining opens 80 ms into recovery and expires 40
 
 [Body](player/combo_visual.gd) reads movement state and Sword's animation frame. Priority is dash, attack, airborne pose, landing or dash recovery, then walking or idle. The hand anchors move Blade independently of Hitbox. Walking uses 12 full-body poses over 210 px of actual horizontal travel. The [walk shader](player/walk_interpolation.gdshader) uses `player/art/walk_motion.res` and interpolates neighboring poses. Idle uses eight flame frames. The older [walk rig](player/walk_rig.gd) and `player/body.png` are outside the live scene path. [WALK-INTERPOLATION-README.md](WALK-INTERPOLATION-README.md) describes the current approach. Earlier walk notes describe superseded revisions.
 
-[Effects](effects/effects.gd) slows global time to 0.05 for hitstop, keeps the latest real-time expiry and restores 1.0. It also writes the active camera offset each frame. The [flash shader](effects/flash.gdshader) handles tint and hit feedback. Walking copies these parameters to its own material. [Afterimages](effects/afterimage.gd) fade as player siblings. Dust, jump puffs, hit sparks and death bursts use [self-freeing particles](effects/one_shot_particles.gd).
+[Effects](effects/effects.gd) slows global time to 0.05 for hitstop, keeps the latest real-time expiry and restores 1.0. It also writes the active camera offset each frame. The [flash shader](effects/flash.gdshader) handles tint and hit feedback. Walking copies these parameters to its own material. [Afterimages](effects/afterimage.gd) fade under the active room, or under the player’s parent in the standalone scenes. Dust, jump puffs, hit sparks and death bursts use [self-freeing particles](effects/one_shot_particles.gd).
 
 ### Collision and enemy contracts
 
-Values below are bit masks. The three named layers are world (1), player (2) and enemies (4).
+Values below are bit masks. The four named layers are world (1), player (2), enemies (4) and doors (8).
 
 | Object | Layer | Mask | Interaction |
 | --- | ---: | ---: | --- |
+| Door / checkpoint areas | 8 / 0 | 2 | Detect the persistent player. Entry clearance checks also detect doors. |
 | Block / tile terrain | 1 | 1 / 0 | Solid surfaces and tile one-way tops |
 | Player / enemy bodies | 2 / 4 | 1 | Move against terrain. Contact alone causes no damage. |
 | Player attack area | 0 | 4 | Enemy bodies and projectile areas |
@@ -96,47 +117,45 @@ Values below are bit masks. The three named layers are world (1), player (2) and
 | [Ranged](enemies/ranged_enemy.gd) | Maintains distance, winds up and spawns a projectile under its parent. | Hit interrupts charge and resets shot delay. |
 | [Heavy](enemies/heavy_enemy.gd) | Telegraphs a forward zone and checks it once at impact. | Ordinary hits do not interrupt. Strong knockback can push it. |
 
-The common call is `take_hit(damage, direction, knockback)`. Player returns a boolean, rejecting hits while dead or protected. Enemies and projectiles return void. Enemy attacks depend on that boolean. Sword checks method presence and emits hit feedback without checking acceptance. This distinction matters when introducing shields, breakables or environmental hazards.
+The common call is `take_hit(damage, direction, knockback)`. Player returns a boolean, rejecting hits while dead, travel-locked or protected. Enemies and projectiles return void. Enemy attacks depend on that boolean. Sword checks method presence and emits hit feedback without checking acceptance. This distinction matters when introducing shields, breakables or environmental hazards.
 
-On an [accepted hit](player/player.gd#L389), Player updates the HUD, flashes, cancels the combo and applies knockback. The 250 ms stun blocks running, dashing and attack starts. Jump handling still runs during stun. Damage protection lasts 800 ms and uses a separate timer from dash protection. In isolated encounters the default melee, ranged and heavy attacks removed 15, 20 and 40 HP respectively. An immediate second hit was rejected in each case.
+On an [accepted hit](player/player.gd#L396), Player updates the HUD, flashes, cancels the combo and applies knockback. The 250 ms stun blocks running, dashing and attack starts. Jump handling still runs during stun. Damage protection lasts 800 ms and uses a separate timer from dash protection. In isolated encounters the default melee, ranged and heavy attacks removed 15, 20 and 40 HP respectively. An immediate second hit was rejected in each case.
 
 ## State lifetime
 
-| Event | What survives | What resets |
+| Event | Preserved | Reset or updated |
 | --- | --- | --- |
-| Player falls below global y = 1300 | Same player, HP, enemies and level. Some timers and input buffers continue. | [Respawn](player/player.gd#L443) cancels the attack, resets movement animation, ends any dash, restores the initial position, zeroes velocity and resets physics interpolation. |
-| Player reaches zero HP | Effects autoload | [Death](player/player.gd#L414) locks attacks and reloads the entire scene after 0.8 real seconds. The player and enemies start fresh. |
-| R pressed | Effects autoload | [Level](levels/level.gd#L5) immediately requests a full reload. |
-| Enemy dies or falls | Rest of this scene | Death disables collision and frees the enemy after feedback. Falling past its own global limit frees it directly. Neither records a defeat beyond the scene. |
+| Door | Player identity, HP, HUD, camera, configured moves, damage protection and current checkpoint | Room actors and effects are replaced. Incoming entry becomes the local fall return. |
+| Pit | HP, room, enemy state and death checkpoint | [Player](player/player.gd#L484) returns to the local marker. The last touched beacon in this room can replace the entrance as the local return. |
+| Beacon contact | HP and encounter state | Game stores the room ID and marker ID in memory. Re-entering a lit beacon updates the local return without a second activation event. |
+| Lethal damage | Player identity and active checkpoint | [Death](player/player.gd#L421) locks attacks. After 0.8 real seconds Game rebuilds the checkpoint room, revives the player at full HP and clears death feedback. Before a beacon is activated the start is the checkpoint. |
+| R | Effects autoload | [Level](levels/level.gd#L5) reloads the current scene, discarding the current run and its checkpoint. |
+| Quit | No run data | A new session starts from the configured start marker. |
 
-## Findings in priority order
+If a checkpoint link breaks, [Game](levels/game.gd#L138) reports it and retries the initial entry once. If that link is also broken it revives at the current room's previously validated entrance. Original test scenes use Player's standalone death reload.
 
-### Reproduced in TestLevel
+## Review follow-up and limitations
 
-1. **High — the player can return off-screen.** Fall through the gap near x = 2475. At the first return to `(0, 480)`, the smoothed camera center was still near `(2267, 992)` in a 60 Hz probe. [Player](player/player.gd#L443) resets interpolation but leaves [camera smoothing](player/player.tscn#L62) active. Snap smoothing after placement and check that the first controllable frame shows the player.
-2. **High — a released jump crosses the fall reset.** Fall in the same gap, spend the air jump, then tap and release jump just above the limit, near y = 1265. About 87 ms remained in the [jump buffer](player/player.gd#L216) on return. Four ticks later the player was at y ≈ 416 with jump released. Without the tap they stayed at 480. This also happened with auto-jump disabled. Clear pending movement requests at teleport and test held input separately from released presses.
+The pit camera, stale jump and wall damage findings were fixed at `577709e`. [AttackPath](world/attack_path.gd) checks terrain before registering overlapping player, melee and heavy hits. One-way platforms preserve attack reach. M1 fixed translated particles and moved travel and death policy into Game.
 
-### Reproduced in isolated fixtures
-
-3. **Decide before authoring adjacent encounters — damage crosses solid partitions.** With a 32 px thick, 320 px tall Block between actors on the same floor, melee and heavy attacks reduced HP from 100 to 85 and 60 respectively in separate trials. A horizontal player attack reduced a stationary patrol target from 5 to 4. The ranged shot stopped. [Melee](enemies/melee_enemy.gd#L141), [heavy](enemies/heavy_enemy.gd#L163) and [Sword](player/sword.gd#L204) query overlaps without terrain occlusion. Decide which attacks should cross walls and one-way platforms before changing reach or targeting.
-4. **Medium — player particles assume an untransformed parent.** [Player](player/player.gd#L368) assigns global coordinates to local position before parenting. Under a translated parent at `(250, 100)`, a puff for a player at `(340, 240)` appeared at `(590, 340)`. Current level roots hide this. [Enemy](enemies/enemy.gd#L194) already converts with `to_local()`.
-
-### Architectural risks and maintenance costs
-
-| Priority | Constraint | Consequence and smallest useful response |
-| --- | --- | --- |
-| Before connecting rooms | Player owns spawn, death reload, HUD and camera. Level also reloads. Both actor types use absolute fall limits. | A room swap can refill HP or return to an old spawn. Give one owner responsibility for travel, room bounds and recovery. Keep one player group member. |
-| Before adding progression | No room IDs, entry markers, checkpoint, unlock record, visited map, persistent entity flags or save format. Dash and the air jump are available by default. | Separate durable world facts from live nodes. Prove one return route and a save round trip before scaling content. |
-| Before adding camera modes or pause | [Effects](effects/effects.gd#L35) zeroes idle camera offset and restores time scale to 1.0. A test offset of 30 px vanished on the next update. | Compose shake with the camera's base framing. Define ownership of pause and slow motion before adding more writers. |
-| As actors expand | Body reads private Player fields, Blade has two writers, and enemy scripts rely on repeated scene paths and cached targets. Ranged windup assumes its target remains valid. | Keep the existing timing. Test scene contracts and unload old actors before invalidating targets. Introduce narrow accessors or signals where a second consumer needs them. |
-| During content production | Background, health bar subtrees and parts of the enemy state loops repeat. Historical setup notes disagree. | Reuse Background for new rooms. Consolidate shared pieces when a change needs duplicating. Preserve legacy assets until their status is decided. |
+- The room catalog uses direct scene references. One room is active and at most one destination is staged. Large catalogs may eventually need measured loading budgets.
+- Validation checks the actual destination before each transfer. It does not prove that every path in an authored room is reachable. Test links and enemy reach when changing layouts.
+- Only the checkpoint and live player state persist during a run. No inventory, gate progression, world-state save, map or disk persistence has been implemented.
+- Body reads internal player timers, Blade positioning and rotation depend on two scripts, and enemy variants share node paths. Preserve the existing physics order when editing these systems.
 
 ## Verification baseline
 
-An isolated Godot 4.7.2 environment imported a fresh Git archive of `ef26f45`. Both playable scenes completed 300 headless frames at fixed 60 fps. All five test scripts reported zero failures.
+Godot 4.7.2 imported the project from a clean copy. All twelve suites passed. The default route and both original levels completed 300 headless frames each. A rendered playthrough also checked the first frame after travel, the pit return and revival. The test deliberately reduces HP to 10 so the next successful guard hit is lethal.
 
 | Test | Coverage |
 | --- | --- |
+| [test_rooms.gd](tests/test_rooms.gd) | Ten round trips, alternate start, persistent identity, HP, camera bounds at three aspect ratios and projectile cleanup |
+| [test_room_validation.gd](tests/test_room_validation.gd) | Unknown room, absent entry, duplicate player, unsafe positions, rejected overlapping requests and a valid retry |
+| [test_checkpoint.gd](tests/test_checkpoint.gd) | Initial checkpoint, competing damage and travel, hitstop, reuse, broken checkpoint and restart during death |
+| [test_playthrough.gd](tests/test_playthrough.gd) | Movement-driven Bridge → Sanctum → Bridge, pit, actual guard attack and full-health revival at the lit beacon |
+| [test_placement.gd](tests/test_placement.gd) | Translated effects, travel lock, transient resets, HUD and revival |
+| [test_respawn.gd](tests/test_respawn.gd) | Pit camera, released jump, held auto-jump and normal buffering |
+| [test_attack_walls.gd](tests/test_attack_walls.gd) | Block and tile occlusion, one-way reach, projectiles and exposed targets |
 | [test_combo.gd](tests/test_combo.gd) | Phases, pose anchors, buffering, cancellation and one two-damage finisher against a synthetic physics target |
 | [test_movement.gd](tests/test_movement.gd) | Collider, facing, jump, dash, recovery and pose reset |
 | [test_smooth_walk.gd](tests/test_smooth_walk.gd) | Full-body frames, afterimage texture and atlas transitions |
@@ -151,14 +170,18 @@ New-Item -ItemType Directory -Path $logs | Out-Null
 & $godot --headless --path . --log-file "$logs/import.log" --import
 if ($LASTEXITCODE) { throw 'Import failed' }
 foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'test_*.gd') {
-    & $godot --headless --path . --log-file "$logs/$($test.BaseName).log" --script "res://tests/$($test.Name)"
+    & $godot --headless --path . --fixed-fps 60 --log-file "$logs/$($test.BaseName).log" --script "res://tests/$($test.Name)"
     if ($LASTEXITCODE) { throw "Failed $($test.Name)" }
 }
-foreach ($level in 'test_level', 'tile_level') {
+foreach ($level in 'game', 'test_level', 'tile_level') {
     & $godot --headless --path . --log-file "$logs/$level.log" --fixed-fps 60 --quit-after 300 "res://levels/$level.tscn"
     if ($LASTEXITCODE) { throw "Failed $level" }
 }
 Get-ChildItem -LiteralPath $logs -Filter '*.log' | Select-String 'ERROR|WARNING|TESTS: (PASS|FAIL)'
 ```
 
-Check the output for engine errors and each suite's PASS line. Several scripts disable callbacks and manipulate internal state. The traversal, respawn, death, restart, enemy and transformed-parent observations came from temporary probes outside the repository. They are candidates for regression coverage. Headless checks do not establish rendered shader quality, controller feel or export performance.
+Check for engine errors and each suite's PASS line. To replay with graphics, run the command below from the same PowerShell session. Omit `-- --capture-route` to skip PNG output. Captures go to the ignored `.godot/route_*.png` paths and a repeat run replaces them.
+
+```powershell
+& $godot --path . --log-file "$logs/render.log" --resolution 1280x720 --fixed-fps 30 --script res://tests/test_playthrough.gd -- --capture-route
+```

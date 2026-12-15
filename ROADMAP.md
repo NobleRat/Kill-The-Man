@@ -1,46 +1,36 @@
 # Kill The Humans — development roadmap
 
-Planning baseline for `ef26f45`, 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) documents existing mechanics, reproduced issues and the test baseline. Everything below is proposed work.
+M1 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor) and [test commands](ARCHITECTURE.md#verification-baseline). M2 and later milestones remain proposals.
 
-## M1 — two connected rooms and a checkpoint
+## M1 — two connected rooms and a checkpoint • complete
 
-**Recommended next milestone.** Leave one room, activate a checkpoint in the other, return through the correct entrance, then die and recover at that checkpoint with one player, one camera and one HUD.
-
-Build a small greybox route using existing tiles. Give A a pit and an optional melee encounter away from both entry markers so the player can test lethal damage on return. Keep all current moves available. Today the scene being replaced owns the player, HUD, camera, enemies and spawn. Every later unlock, map marker and save depends on deciding what survives a room change.
+**F5 starts [Game](levels/game.tscn).** The Bridge and Sanctum have independent tile maps, bounds, exits and named entrances. The game keeps a single player, camera and HUD across both rooms. All existing moves remain available.
 
 ```text
-Room A                                  Room B
-start → safe ledge → pit → east exit ↔ west entry → checkpoint
-            ↓                                           ↑
-      melee encounter                       death return once lit
+Bridge                                      Sanctum
+Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
+        guard below       East marker       West marker
 ```
 
-### Build order
-
-Each row is a small, separately testable checkpoint. Keep both existing levels independently runnable. Use a separate playable scene for the route while these contracts settle.
-
-| Step | Change | Acceptance check |
-| --- | --- | --- |
-| 1. Protect recovery | First capture the two pit failures in tests. Give teleport a single path for placement, velocity, queued input, combat cancellation, animation, interpolation and camera smoothing. Handle translated particle parents. | A released jump near the fall limit never fires at spawn. The player is visible on the first controllable frame. Normal held auto-jump, double jump, dash and combos still work. Effects appear at the feet with a translated parent. |
-| 2. Establish ownership | Add a persistent game scene with one existing Player instance and a replaceable room child. Keep Camera2D and HUD under Player. New rooms own terrain, bounds, hazards, enemies, transient effects and named `Marker2D` entries. | Start in either room. Exactly one player group member, active camera and HUD exist. No room contains a second Player. The original scenes still start directly. |
-| 3. Connect the two exits | Give rooms stable IDs and each exit a destination room and entry ID. Resolve and validate the destination before removing the current room. Lock input and overlapping triggers, swap outside the physics callback, apply bounds, place the player safely, then unlock. | Cross A → B → A ten times. HP follows the player. No bounce back, duplicate callbacks or stale enemy targets. Repeat with a projectile in flight to check cleanup. A bad destination leaves the source playable and reports the broken link. |
-| 4. Separate falls, death and restart | Give the game scene authority over room travel and recovery. Let Player request death recovery once. Replace global depth assumptions in new rooms with authored hazard areas or room-relative limits for player and enemies. | Fall in A after activating B's checkpoint, then die in A. The fall returns locally and the death returns to B. Test restart during death, damage at a doorway, and entering during hitstop. Exactly one recovery wins. |
-| 5. Prove the route | Add a headless route test and a rendered playthrough. Validate spawn clearance with the 42 × 96 collider, camera limits at two aspect ratios and safe re-entry from both directions. | Existing five suites, both original level smoke checks and new recovery and route tests pass. No softlock, off-screen spawn, residual attack or unexpected HP refill. |
-
-### Proposed state rules for the prototype
-
-| Event | Player and world behavior |
+| Acceptance criterion | Verified outcome |
 | --- | --- |
-| New run | Start at A's safe marker with full HP, all current moves and A as the fallback checkpoint. |
-| Doorway | Keep HP and earned progress. Reset transient motion and action requests. Spawn outside the return trigger. Recreate ordinary enemies on room entry. |
-| Pit | Keep current HP and enemy state, as in TestLevel. Return to the current room's last safe marker. Never replace the active death checkpoint with a pit return. |
-| Checkpoint | Remember the room and marker in memory. Place it outside enemy reach. |
-| Death | Return at full HP to the active checkpoint. Rebuild ordinary encounters. Retain earned permanent progress once introduced. |
-| R | Preserve full scene restart in the original levels. Treat R as an explicit debug reset of the new route. Keep it separate from future save deletion. |
+| Safe recovery and effects | Placement clears motion, input requests, combat, poses and interpolation. Held auto-jump and ordinary jump buffering still work. Translated particles appear at the player's feet. |
+| One owner | Both start pairs work. One player, camera, HUD and active room remain after ten round trips. The two original levels still run directly. |
+| Bidirectional travel | Contact with each arch activates its configured destination. HP and player configuration persist. Old actors, projectiles and effects leave with their room. No immediate return trigger. |
+| Reject broken links | Unknown rooms, missing entries, duplicate players, obstructed or unsupported spawns, out-of-bounds markers and door overlaps were rejected. The source remained playable and a valid retry succeeded. |
+| Distinct recovery paths | Pits return locally with HP and encounter state intact. Touching the Sanctum beacon records a death return without healing. Death restores full HP and rebuilds the encounter. R starts fresh. |
+| Competing events | Tested lethal damage on the exit step, nonlethal damage during hitstop, restart during death, broken checkpoint fallback and repeated beacon contact. |
+| Camera and playthrough | Headless camera checks at 16:9, 4:3 and ultrawide. Rendered the route with Forward Plus at 1024 × 768 and 1280 × 720. Reviewed the bypass, pit, return trip, activation and revival. |
+| Regression baseline | All twelve suites passed after clean import in Godot 4.7.2. Game, TestLevel and TileLevel each passed 300 headless frames. |
 
-Use one transition owner. A small room catalog can map stable IDs to `PackedScene` resources. Place new rooms at a consistent origin and set camera limits from room metadata. Scope projectiles and particles to the departing room or clear them explicitly. Disable both input polling and event buffering while transferring control. Restore play on a failed transfer. Keep the checkpoint in memory until the route is reliable.
+### Repeat the acceptance playtest
 
-**M1 is complete when the entire playtest works from a cold start.** No disk save, new move, combat rewrite or finished environment art is needed for that proof.
+1. Start at `bridge / Start`. Jump onto the one-way path over the guard, jump the gap and walk into the right arch.
+2. From `sanctum / West`, jump onto the raised platform. Touch the diamond. It turns cyan and reads “CHECKPOINT LIT”.
+3. Walk left through the arch. Fall into the gap. Confirm the player returns to `bridge / East` with unchanged health and the same guard.
+4. Jump back over the gap and let the guard exhaust the player's HP. Confirm the player returns at `sanctum / Beacon` with full health. Restart with R and confirm the run begins back on the Bridge.
+
+**Stopping point.** The checkpoint belongs to this run only. Disk saves, progression gates and further regions have not been started.
 
 ## M2 — make backtracking rewarding
 

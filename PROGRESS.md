@@ -17,12 +17,15 @@
 
 - M1 recovery stage. F5 now starts the connected route. The Sanctum beacon stores an in-memory death return. Pits keep room state, lethal hits rebuild the checkpoint room and R starts over. All twelve suites and all three headless scene checks passed. The 1152 × 648 rendered playthrough confirmed the bypass, pit, doors, beacon and lethal guard encounter.
 
+- M1 visual checks. The Sanctum now has its own palette. Ledge trim follows tile edits and marks the pit. A 30 fps check caught a stale viewport transform between physics ticks, fixed by updating camera scroll immediately. All placement, respawn, room, checkpoint, validation and playthrough checks passed at fixed 30, 60, 120 and 144 fps. Reviewed Forward Plus captures at 1024 × 768 and 1280 × 720.
+
+- Updated [ARCHITECTURE.md](ARCHITECTURE.md) with editor setup and repeatable checks, and [ROADMAP.md](ROADMAP.md) with M1 acceptance results. Verified all twelve suites, default launch and both standalone levels on Godot 4.7.2.
+
 ## Current work
-- Improve floor and room readability from the rendered checks, verify the final M1 route and update the handoff. No M2 work.
+- M1 complete. F5 runs `levels/game.tscn`. R clears the session checkpoint and restarts at the Bridge. No M2 implementation has started.
 
 ## Known bugs
-- No outstanding reproduced bugs from the initial review.
+- No outstanding reproduced bugs from the initial review or M1 checks. The beacon is in-memory only by design.
 
 ## Remaining objectives
-- Complete the remaining [M1 acceptance checks](ROADMAP.md).
-- Follow with backtracking and unlocks, save and continue, a complete playable region, then production and release checks.
+- M2 backtracking and unlocks remain pending. Later work includes saves, a complete playable region and release checks. See [ROADMAP.md](ROADMAP.md).

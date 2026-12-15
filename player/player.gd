@@ -4,6 +4,9 @@ extends CharacterBody2D
 ## ქვემოთ მოცემული რიცხვები შეგიძლიათ Inspector-ში შეცვალოთ
 ## (აირჩიეთ Player კვანძი) — კოდში შესვლა არ არის საჭირო.
 
+## A persistent game can handle recovery instead of reloading the current scene.
+signal death_finished
+
 @export_group("სირბილი")
 ## მაქსიმალური სიჩქარე (პიქსელი წამში).
 @export var run_speed := 330.0
@@ -121,6 +124,8 @@ var _time_since_jump := 0.0
 ## 1 = ჰაერში ხტომისგან სხეული სრულად გაჭიმულია, 0 = ჩვეულებრივი.
 var _air_jump_pose := 0.0
 var _spawn_position := Vector2.ZERO
+var effect_parent: Node2D
+var _travel_locked := false
 ## 1 = მარჯვნივ იყურება, -1 = მარცხნივ.
 var _facing := 1.0
 
@@ -357,19 +362,21 @@ func _update_pose(delta: float) -> void:
 func _spawn_afterimage() -> void:
 	var ghost := AFTERIMAGE.new()
 	ghost.fade_time = ghost_fade_time
-	var level := get_parent()
+	var level := effect_parent if effect_parent else get_parent()
 	level.add_child(ghost)
 	# ანარეკლი მოთამაშის უკან უნდა ჩანდეს, არა წინ.
-	level.move_child(ghost, get_index())
+	if level == get_parent():
+		level.move_child(ghost, get_index())
 	ghost.copy_from(_visual, ghost_opacity)
 
 
 # მტვრის ეფექტი ფეხებთან; direction — საითკენ იფანტება.
 func _spawn_effect(scene: PackedScene, direction: Vector2) -> void:
 	var effect: CPUParticles2D = scene.instantiate()
-	effect.position = global_position
+	var level := effect_parent if effect_parent else get_parent()
+	effect.position = level.to_local(global_position) if level is Node2D else global_position
 	effect.direction = direction
-	get_parent().add_child(effect)
+	level.add_child(effect)
 
 
 # დარტყმისას მოთამაშე კურსორის მხარეს ტრიალდება.
@@ -387,7 +394,7 @@ func _on_sword_swing_started() -> void:
 ## `direction` — დარტყმის მიმართულება. აბრუნებს true-ს, თუ დარტყმამ გაჭრა,
 ## false-ს — თუ მოთამაშე ამ დროს დაუზიანებელი იყო (დარტყმის შემდეგ ან დეშის დროს).
 func take_hit(damage: int, direction: Vector2, knockback := 1.0) -> bool:
-	if _dead or is_invincible():
+	if _dead or _travel_locked or is_invincible():
 		return false
 	_health = maxi(_health - damage, 0)
 	_health_display.show_health(_health, max_health)
@@ -423,7 +430,10 @@ func _die() -> void:
 	_material.set_shader_parameter("flash_amount", 1.0)
 	# შეჩერებაც (hitstop) არ აჩქარებს/ანელებს ამ ლოდინს — ნამდვილი წამებია.
 	await get_tree().create_timer(death_restart_delay, true, false, true).timeout
-	get_tree().reload_current_scene()
+	if death_finished.has_connections():
+		death_finished.emit()
+	else:
+		get_tree().reload_current_scene()
 
 
 # დარტყმისას წამიერად წითლდება.
@@ -440,14 +450,56 @@ func _update_blink() -> void:
 	_visual.modulate.a = BLINK_OPACITY if faded else 1.0
 
 
+func is_dead() -> bool:
+	return _dead
+
+
+func set_travel_locked(locked: bool) -> void:
+	_travel_locked = locked
+	set_physics_process(not locked)
+	set_process_unhandled_input(not locked)
+	_sword.set_physics_process(not locked)
+	_body.set_physics_process(not locked)
+
+
+func set_fall_return(feet: Vector2) -> void:
+	_spawn_position = feet
+
+
+## Only death restores HP. Ordinary entrances and pits share the motion reset.
+func place_at(feet: Vector2, revive := false) -> void:
+	if revive:
+		_dead = false
+		_health = max_health
+		_health_display.show_health(_health, max_health)
+		_hurt_invincible_timer = 0.0
+		_dash_cooldown_timer = 0.0
+		if _flash_tween:
+			_flash_tween.kill()
+		_material.set_shader_parameter("flash_amount", 0.0)
+	set_fall_return(feet)
+	_respawn()
+
+
 func _respawn() -> void:
 	_jump_buffer_timer = 0.0
+	_dash_buffer_timer = 0.0
+	_coyote_timer = 0.0
+	_air_jumps_left = 0
+	_time_since_jump = 0.0
+	_hurt_timer = 0.0
 	_sword.cancel_attack()
-	_body.reset_movement_animation()
 	if _is_dashing():
 		_end_dash()
+	_sword.locked = false
+	_dash_invincible_timer = 0.0
+	_dash_pose = 0.0
+	_air_jump_pose = 0.0
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
+	_update_pose(0.0)
+	_update_blink()
+	_body.reset_movement_animation()
 	reset_physics_interpolation()
 	# კამერის ახალი სამიზნე უკვე ცნობილია. პირველივე კადრი ამ პოზიციიდან დაიწყოს.
 	$Camera2D.reset_smoothing()

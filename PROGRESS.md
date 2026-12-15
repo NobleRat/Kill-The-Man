@@ -11,12 +11,14 @@
 - Verified the three fixes against `1f57ed8` on 15 December 2026. Both [respawn](tests/test_respawn.gd) and [wall](tests/test_attack_walls.gd) regression suites failed on that baseline and passed after the fixes, including ordinary landing buffers, projectile interactions and exposed targets. Both passed at fixed 30, 60, 120 and 144 fps.
 - Clean Godot 4.7.2 import, all seven automated suites and 300 headless frames each of TestLevel and TileLevel passed without errors or warnings. Separate input and AI checks matched the review's jump heights, dash distance and unblocked enemy damage. Behind the 32 px wall the player retained 100 HP.
 
+- M1 placement stage from `577709e`. Unified player placement, travel input lock, optional death handoff and room-owned effects. Fixed particle placement under translated parents. All eight suites and both original level smoke checks passed on a fresh import.
+
 ## Current work
-- Requested bug fixes complete. Stopped before starting the next milestone.
+- Connect two editor-authored rooms, then add checkpoint recovery, verify the route and document M1. No M2 work.
 
 ## Known bugs
-- A translated player parent offsets jump and dash particles. The two current levels have identity transforms.
+- No outstanding reproduced bugs from the initial review.
 
 ## Remaining objectives
-- [M1 in ROADMAP.md](ROADMAP.md) remains pending. Keep the pit regressions in the baseline. Address translated effects when working on room placement, then test two connected rooms with one player, room-local fall returns and an in-memory checkpoint.
+- Complete the remaining [M1 acceptance checks](ROADMAP.md).
 - Follow with backtracking and unlocks, save and continue, a complete playable region, then production and release checks.

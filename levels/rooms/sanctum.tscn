@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://levels/rooms/door.tscn" id="4_door"]
 [ext_resource type="PackedScene" path="res://levels/rooms/checkpoint.tscn" id="5_checkpoint"]
 [ext_resource type="Script" path="res://levels/rooms/ledge_trim.gd" id="6_trim"]
+[ext_resource type="PackedScene" path="res://levels/rooms/pickup.tscn" id="7_pickup"]
 
 [sub_resource type="Gradient" id="Twilight"]
 offsets = PackedFloat32Array(0, 0.32, 0.68, 1)
@@ -47,6 +48,9 @@ position = Vector2(272, 480)
 [node name="Beacon" type="Marker2D" parent="Entries"]
 position = Vector2(1200, 416)
 
+[node name="East" type="Marker2D" parent="Entries"]
+position = Vector2(1664, 480)
+
 [node name="Checkpoint" parent="." instance=ExtResource("5_checkpoint")]
 position = Vector2(1200, 416)
 entry_id = &"Beacon"
@@ -56,5 +60,17 @@ position = Vector2(96, 480)
 destination_room = &"bridge"
 destination_entry = &"East"
 direction = -1
+
+[node name="SunKey" parent="." instance=ExtResource("7_pickup")]
+position = Vector2(1584, 480)
+item_id = &"sun_key"
+hint = "Return to the west gate on the Bridge."
+
+[node name="Shortcut" parent="." instance=ExtResource("4_door")]
+position = Vector2(1824, 480)
+destination_room = &"bridge"
+destination_entry = &"Start"
+shortcut_id = &"sun_passage"
+locked_hint = "Unlock the west gate on the Bridge."
 
 [editable path="Background"]

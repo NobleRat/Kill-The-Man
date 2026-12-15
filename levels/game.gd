@@ -6,6 +6,7 @@ signal checkpoint_activated(room_id: StringName, entry_id: StringName)
 
 const Room := preload("res://levels/rooms/room.gd")
 const Player := preload("res://player/player.gd")
+const RunProgress := preload("res://levels/run_progress.gd")
 
 ## Stable room IDs map to independent, player-free scenes.
 @export var rooms: Dictionary[StringName, PackedScene]
@@ -18,10 +19,13 @@ var current_entry: StringName
 var checkpoint_room: StringName
 var checkpoint_entry: StringName
 var transitioning := false
+var progress := RunProgress.new()
+var _notice_tween: Tween
 
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var _preview: SubViewport = $Preview
+@onready var _notice: Label = $Feedback/Notice
 
 
 func _ready() -> void:
@@ -73,6 +77,7 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 
 	# Use a separate physics world so the old floor cannot validate a bad entry.
 	player.set_travel_locked(true)
+	room.apply_progress(progress)
 	_preview.add_child(room)
 	await get_tree().physics_frame
 	if not is_inside_tree():
@@ -92,6 +97,10 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 	room.reparent($Rooms, false)
 	for door in room.doors:
 		door.body_entered.connect(_on_door.bind(door))
+	for pickup in room.pickups:
+		pickup.body_entered.connect(_on_pickup.bind(pickup))
+	for gate in room.gates:
+		gate.body_entered.connect(_on_gate.bind(gate))
 	for checkpoint in room.checkpoints:
 		checkpoint.body_entered.connect(_on_checkpoint.bind(checkpoint))
 	_refresh_checkpoints()
@@ -101,17 +110,54 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 	Effects.clear_shake()
 	player.place_at(marker.global_position, revive)
 	player.show()
-	# Let the new collision shapes register before accepting more input.
-	_finish.call_deferred(entry_id)
+	# The first overlap batch can refer to the player's old position.
+	# Keep input and interactions locked until that batch has passed.
+	await get_tree().physics_frame
+	_finish(entry_id)
 
 
-func _on_door(body: Node2D, door: Area2D) -> void:
-	if body == player:
-		travel(door.destination_room, door.destination_entry)
+func _can_interact(body: Node2D) -> bool:
+	return body == player and not transitioning and not player.is_dead()
+
+
+func _on_door(body: Node2D, door: Room.Door) -> void:
+	if not _can_interact(body):
+		return
+	if door.locked:
+		_show_notice("SHORTCUT SEALED", door.locked_hint)
+		return
+	travel(door.destination_room, door.destination_entry)
+
+
+func _on_pickup(body: Node2D, pickup: Room.Pickup) -> void:
+	if not _can_interact(body) or not progress.collect(pickup.item_id):
+		return
+	_show_notice(String(pickup.item_id).capitalize().to_upper() + " FOUND", pickup.hint)
+	current_room.apply_progress(progress)
+
+
+func _on_gate(body: Node2D, gate: Room.Gate) -> void:
+	if not _can_interact(body) or gate.opened:
+		return
+	if not progress.open_shortcut(gate.shortcut_id, gate.required_item):
+		_show_notice(String(gate.required_item).capitalize().to_upper() + " NEEDED", gate.locked_hint)
+		return
+	current_room.apply_progress(progress)
+	_show_notice("SHORTCUT OPEN", "The arches now connect both ways.")
+
+
+func _show_notice(title: String, hint: String) -> void:
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice.text = title + "\n" + hint
+	_notice.modulate.a = 1.0
+	_notice_tween = create_tween()
+	_notice_tween.tween_interval(3.0)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.35)
 
 
 func _on_checkpoint(body: Node2D, checkpoint: Room.Checkpoint) -> void:
-	if body != player or transitioning or player.is_dead():
+	if not _can_interact(body):
 		return
 	player.set_fall_return(current_room.entry(checkpoint.entry_id).global_position)
 	if checkpoint.active:

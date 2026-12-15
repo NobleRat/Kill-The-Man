@@ -1,12 +1,25 @@
 @tool
 extends Area2D
 
+const Mark := preload("res://levels/rooms/waymark.gd")
+
 ## Keys in the Game room catalog and the destination's Entries node.
 @export var destination_room: StringName
 @export var destination_entry: StringName
+## Leave blank for a normal exit. Both ends of a shortcut share a gate ID.
+@export var shortcut_id: StringName:
+	set(value):
+		shortcut_id = value
+		locked = not value.is_empty()
+@export var locked_hint: String
 @export_enum("Left:-1", "Right:1") var direction := 1:
 	set(value):
 		direction = value
+		queue_redraw()
+
+var locked := false:
+	set(value):
+		locked = value
 		queue_redraw()
 
 
@@ -14,6 +27,10 @@ func _draw() -> void:
 	var stone := Color("251926")
 	var brass := Color("e1ab6c")
 	var light := Color("fff2bc")
+	if not shortcut_id.is_empty():
+		brass = Mark.GOLD if locked else Mark.MINT
+		var title := "SEALED" if locked else "TO " + String(destination_room).capitalize().to_upper()
+		Mark.signboard(self, Vector2(0, -192), title, brass)
 	var crown := Vector2(0, -112)
 	draw_rect(Rect2(-54, -112, 108, 112), stone)
 	draw_circle(crown, 54, stone)
@@ -24,6 +41,11 @@ func _draw() -> void:
 		draw_rect(Rect2(45 * side - 10, -14, 20, 14), brass)
 	draw_rect(Rect2(-34, -112, 68, 112), Color("100f1a"))
 	draw_circle(crown, 34, Color("100f1a"))
+	if locked:
+		for x in [-24, -8, 8, 24]:
+			draw_line(Vector2(x, -134), Vector2(x, 0), brass, 2)
+		Mark.lock_plate(self, Vector2(0, -88), brass)
+		return
 	for i in [0, 1]:
 		var tip := Vector2(direction * (i * 15 + 2), -88)
 		draw_polyline(PackedVector2Array([tip + Vector2(-direction * 11, -14), tip, tip + Vector2(-direction * 11, 14)]), light, 3.0, true)

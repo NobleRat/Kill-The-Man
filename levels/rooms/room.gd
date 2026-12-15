@@ -4,14 +4,19 @@ const Player := preload("res://player/player.gd")
 const Enemy := preload("res://enemies/enemy.gd")
 const Door := preload("res://levels/rooms/door.gd")
 const Checkpoint := preload("res://levels/rooms/checkpoint.gd")
+const Gate := preload("res://levels/rooms/gate.gd")
+const Pickup := preload("res://levels/rooms/pickup.gd")
+const RunProgress := preload("res://levels/run_progress.gd")
 
 ## Room scenes use the same origin as the game. Bounds are in world pixels.
 @export var camera_bounds := Rect2i(0, -544, 2496, 1280)
 ## Feet below this line return to the local marker. Enemies are removed.
 @export var fall_y := 704
 
-var doors: Array[Area2D] = []
+var doors: Array[Door] = []
 var checkpoints: Array[Checkpoint] = []
+var gates: Array[Gate] = []
+var pickups: Array[Pickup] = []
 
 
 func entry(id: StringName) -> Marker2D:
@@ -34,6 +39,17 @@ func prepare(id: StringName) -> String:
 			return "Room must not supply its own player or camera"
 		if node is Door:
 			doors.append(node)
+		if node is Gate:
+			if node.shortcut_id.is_empty() or node.required_item.is_empty():
+				return "Gate '%s' needs a shortcut ID and a required item" % node.name
+			gates.append(node)
+		if node is Pickup:
+			if node.item_id.is_empty():
+				return "Pickup '%s' needs an item ID" % node.name
+			for other in pickups:
+				if node.item_id == other.item_id:
+					return "Duplicate pickup '%s'" % node.item_id
+			pickups.append(node)
 		if node is Checkpoint:
 			if not entry(node.entry_id):
 				return "Checkpoint '%s' needs an entry marker" % node.name
@@ -41,6 +57,20 @@ func prepare(id: StringName) -> String:
 		if node is Enemy:
 			node.fall_limit = float(fall_y)
 	return ""
+
+
+func apply_progress(progress: RunProgress) -> void:
+	for pickup in pickups.duplicate():
+		if progress.collected_ids.has(pickup.item_id):
+			pickups.erase(pickup)
+			if is_inside_tree():
+				pickup.queue_free()
+			else:
+				pickup.free()
+	for gate in gates:
+		gate.refresh(progress.opened_shortcuts.has(gate.shortcut_id), progress.collected_ids.has(gate.required_item))
+	for door in doors:
+		door.locked = not door.shortcut_id.is_empty() and not progress.opened_shortcuts.has(door.shortcut_id)
 
 
 # Called in the isolated preview world once physics has registered the room.
@@ -66,10 +96,10 @@ func spawn_error(marker: Marker2D, collider: CollisionShape2D) -> String:
 	query.shape = collider.shape
 	# Lift slightly so a flush floor is not counted as an obstruction.
 	query.transform = Transform2D(0.0, center + Vector2.UP * 0.1)
-	query.collision_mask = 1 | 4 | 8 # Terrain, enemies, door triggers.
+	query.collision_mask = 1 | 4 | 8 # Terrain, enemies, doors, gates and pickups.
 	query.collide_with_areas = true
 	if not space.intersect_shape(query, 1).is_empty():
-		return "Entry '%s' intersects terrain, an enemy or a door" % marker.name
+		return "Entry '%s' intersects terrain, an enemy or an interaction" % marker.name
 
 	for dx in [-size.x * 0.45, 0.0, size.x * 0.45]:
 		var foot := feet + Vector2(dx, 0)

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/rooms/gate.gd" id="1_gate"]
+
+[sub_resource type="RectangleShape2D" id="Approach"]
+size = Vector2(112, 224)
+
+[sub_resource type="RectangleShape2D" id="Barrier"]
+size = Vector2(32, 224)
+
+[node name="Gate" type="Area2D"]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -112)
+shape = SubResource("Approach")
+
+[node name="Bars" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bars"]
+position = Vector2(0, -112)
+shape = SubResource("Barrier")

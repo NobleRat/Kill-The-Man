@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/rooms/pickup.gd" id="1_pickup"]
+
+[sub_resource type="RectangleShape2D" id="PickupShape"]
+size = Vector2(64, 142)
+
+[node name="Pickup" type="Area2D"]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_pickup")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -71)
+shape = SubResource("PickupShape")

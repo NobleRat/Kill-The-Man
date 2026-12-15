@@ -21,11 +21,13 @@
 
 - Updated [ARCHITECTURE.md](ARCHITECTURE.md) with editor setup and repeatable checks, and [ROADMAP.md](ROADMAP.md) with M1 acceptance results. Verified all twelve suites, default launch and both standalone levels on Godot 4.7.2.
 
+- M2 gate and shortcut stage from clean `8c46db2`. Added the Sun Key beyond the beacon, the sealed west branch and a two-way passage. Each Game owns collected IDs and opened shortcuts. A regression caught a key granted at the previous position during revival. Keeping interactions locked through the first physics overlap batch fixed it. Clean Godot 4.7.2 import, all thirteen suites and 300 frames each of Game, TestLevel and TileLevel passed. Unlock, room and checkpoint tests also passed at fixed 30, 120 and 144 fps.
+
 ## Current work
-- M1 complete. F5 runs `levels/game.tscn`. R clears the session checkpoint and restarts at the Bridge. No M2 implementation has started.
+- M2 traversal stage. Add the separate Lightstep reward inside the west branch and test the high route in both directions. Full backtracking, visual checks and documentation follow.
 
 ## Known bugs
 - No outstanding reproduced bugs from the initial review or M1 checks. The beacon is in-memory only by design.
 
 ## Remaining objectives
-- M2 backtracking and unlocks remain pending. Later work includes saves, a complete playable region and release checks. See [ROADMAP.md](ROADMAP.md).
+- Finish and verify M2 backtracking and unlocks. Disk persistence and later work remain out of scope. See [ROADMAP.md](ROADMAP.md).

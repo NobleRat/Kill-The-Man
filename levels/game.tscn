@@ -5,6 +5,12 @@
 [ext_resource type="PackedScene" path="res://levels/rooms/bridge.tscn" id="3_bridge"]
 [ext_resource type="PackedScene" path="res://levels/rooms/sanctum.tscn" id="4_sanctum"]
 
+[sub_resource type="StyleBoxFlat" id="NoticePanel"]
+bg_color = Color(0.066, 0.045, 0.09, 0.92)
+border_width_left = 2
+border_width_right = 2
+border_color = Color(1, 0.81, 0.51, 1)
+
 [node name="Game" type="Node2D"]
 script = ExtResource("1_game")
 rooms = Dictionary[StringName, PackedScene]({
@@ -15,6 +21,24 @@ rooms = Dictionary[StringName, PackedScene]({
 [node name="Rooms" type="Node2D" parent="."]
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Feedback" type="CanvasLayer" parent="."]
+
+[node name="Notice" type="Label" parent="Feedback"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -212.0
+offset_top = 72.0
+offset_right = 212.0
+offset_bottom = 136.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.73, 1)
+theme_override_styles/normal = SubResource("NoticePanel")
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Preview" type="SubViewport" parent="."]
 disable_3d = true

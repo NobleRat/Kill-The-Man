@@ -13,8 +13,10 @@
 
 - M1 placement stage from `577709e`. Unified player placement, travel input lock, optional death handoff and room-owned effects. Fixed particle placement under translated parents. All eight suites and both original level smoke checks passed on a fresh import.
 
+- M1 travel stage. `levels/game.tscn` owns one player and a room catalog. Bridge and Sanctum use editable tile layers, entry markers and bidirectional doors. A separate physics world checks clearance, floor, triggers and bounds before replacement. All ten suites and three scene smoke tests passed, including ten round trips, three viewport shapes, projectile cleanup and invalid destinations.
+
 ## Current work
-- Connect two editor-authored rooms, then add checkpoint recovery, verify the route and document M1. No M2 work.
+- Add checkpoint activation, death and restart handling, then verify and document the full M1 route. No M2 work.
 
 ## Known bugs
 - No outstanding reproduced bugs from the initial review.

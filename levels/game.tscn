@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://levels/rooms/bridge.tscn" id="3_bridge"]
+[ext_resource type="PackedScene" path="res://levels/rooms/sanctum.tscn" id="4_sanctum"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1_game")
+rooms = Dictionary[StringName, PackedScene]({
+&"bridge": ExtResource("3_bridge"),
+&"sanctum": ExtResource("4_sanctum")
+})
+
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Preview" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(2, 2)
+render_target_update_mode = 0

@@ -4,8 +4,9 @@ extends Node2D
 ## რამდენ წამში ქრება ბოლომდე.
 var fade_time := 0.25
 
-var _shapes: Array[PackedVector2Array] = []
-var _colors := PackedColorArray()
+## სილუეტის ფენები ხატვის რიგით: მრავალკუთხედი (polygon, color)
+## ან ნახატი (texture, transform, rect, color).
+var _layers: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -14,22 +15,31 @@ func _ready() -> void:
 	tween.tween_callback(queue_free)
 
 
-## სილუეტს „იღებს“ source-ის მართკუთხედებიდან (Polygon2D შვილებიდან),
+## სილუეტს „იღებს“ source-ის შვილებიდან (Polygon2D და Sprite2D),
 ## იმავე ადგილას, იმავე პოზაში. opacity — რამდენად გამჭვირვალეა (0..1).
+## ნახატიდან მხოლოდ მოხაზულობა რჩება — შავად, როგორც მართკუთხედების ანარეკლი.
 func copy_from(source: Node2D, opacity: float) -> void:
 	global_transform = source.global_transform
 	for child in source.get_children():
-		var shape := child as Polygon2D
-		if shape == null or not shape.visible:
-			continue
-		_shapes.append(shape.transform * shape.polygon)
-		var color := shape.color
-		color.a *= opacity
-		_colors.append(color)
+		if child is Polygon2D and child.visible:
+			var shape := child as Polygon2D
+			var color := shape.color
+			color.a *= opacity
+			_layers.append({polygon = shape.transform * shape.polygon, color = color})
+		elif child is Sprite2D and child.visible:
+			var sprite := child as Sprite2D
+			texture_filter = sprite.texture_filter
+			var color := Color(0.0, 0.0, 0.0, sprite.modulate.a * opacity)
+			_layers.append({texture = sprite.texture, transform = sprite.transform, rect = sprite.get_rect(), color = color})
 	reset_physics_interpolation()
 	queue_redraw()
 
 
 func _draw() -> void:
-	for i in _shapes.size():
-		draw_colored_polygon(_shapes[i], _colors[i])
+	for layer: Dictionary in _layers:
+		if layer.has("texture"):
+			draw_set_transform_matrix(layer.transform)
+			draw_texture_rect(layer.texture, layer.rect, false, layer.color)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		else:
+			draw_colored_polygon(layer.polygon, layer.color)

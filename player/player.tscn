@@ -4,9 +4,10 @@
 [ext_resource type="Script" path="res://player/sword.gd" id="2_sword"]
 [ext_resource type="Shader" path="res://effects/flash.gdshader" id="3_flash"]
 [ext_resource type="Script" path="res://player/health_display.gd" id="4_health"]
+[ext_resource type="Script" path="res://player/combo_visual.gd" id="5_combo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(28, 64)
+size = Vector2(42, 96)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
 size = Vector2(60, 92)
@@ -24,20 +25,22 @@ collision_layer = 2
 script = ExtResource("1_player")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -32)
+position = Vector2(0, -48)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Visual" type="Node2D" parent="."]
+scale = Vector2(1.5, 1.5)
 material = SubResource("ShaderMaterial_flash")
 
 [node name="Sword" type="Node2D" parent="Visual"]
+z_index = 1
 use_parent_material = true
 position = Vector2(6, -32)
 script = ExtResource("2_sword")
 
 [node name="Blade" type="Polygon2D" parent="Visual/Sword"]
 use_parent_material = true
-color = Color(0, 0, 0, 1)
+color = Color(0.42, 0.48, 0.47, 1)
 polygon = PackedVector2Array(-6, -1.5, 0, -1.5, 0, -5, 3, -5, 3, -2, 38, -2, 44, 0, 38, 2, 3, 2, 3, 5, 0, 5, 0, 1.5, -6, 1.5)
 
 [node name="Hitbox" type="Area2D" parent="Visual/Sword"]
@@ -49,20 +52,12 @@ monitorable = false
 position = Vector2(26, 0)
 shape = SubResource("RectangleShape2D_hitbox")
 
-[node name="Body" type="Polygon2D" parent="Visual"]
+[node name="Body" type="Sprite2D" parent="Visual"]
+texture_filter = 2
 use_parent_material = true
-color = Color(0, 0, 0, 1)
-polygon = PackedVector2Array(-15, -44, 15, -44, 15, 0, -15, 0)
-
-[node name="Head" type="Polygon2D" parent="Visual"]
-use_parent_material = true
-color = Color(0, 0, 0, 1)
-polygon = PackedVector2Array(-10, -64, 10, -64, 10, -44, -10, -44)
-
-[node name="Eye" type="Polygon2D" parent="Visual"]
-use_parent_material = true
-color = Color(1, 0.9, 0.75, 1)
-polygon = PackedVector2Array(3, -57, 9, -57, 9, -53, 3, -53)
+scale = Vector2(0.215, 0.215)
+centered = false
+script = ExtResource("5_combo")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -156)

@@ -28,7 +28,7 @@ signal hit_landed(target: Node2D)
 ## დასვენება: რამდენ წამს ბრუნდება მახვილი მშვიდ მდგომარეობაში.
 @export var recovery_time := 0.22
 ## ჭრის რკალის ფერი.
-@export var trail_color := Color(1.0, 1.0, 1.0, 0.85)
+@export var trail_color := Color(0.38, 0.64, 0.59, 0.48)
 
 @export_group("კომბო")
 ## ჭრის დასრულებიდან ამდენი წამი გაქვს შემდეგი დარტყმისთვის.
@@ -51,7 +51,7 @@ signal hit_landed(target: Node2D)
 
 @export_group("დარტყმა 3 (ფინალური)")
 ## მომზადება — უფრო ნელი, ვიდრე პირველ ორზე.
-@export var finisher_windup_time := 0.18
+@export var finisher_windup_time := 0.24
 ## ზიანი.
 @export var finisher_damage := 2
 ## უკუგდების სიძლიერე (1 = მტრის ჩვეულებრივი უკუგდება).
@@ -64,7 +64,7 @@ signal hit_landed(target: Node2D)
 enum Phase { READY, WINDUP, ACTIVE, RECOVERY }
 
 ## მახვილის კუთხე მშვიდ მდგომარეობაში (გრადუსი: 0 = წინ, 90 = ქვემოთ, -90 = ზემოთ).
-const REST_ANGLE := 130.0
+const REST_ANGLE := 155.0
 ## კომბოს დარტყმები: [საწყისი კუთხე, ბოლო კუთხე] გრადუსებში, კურსორის მიმართულების მიმართ
 ## (0 = პირდაპირ კურსორისკენ, ყოველი რკალის შუა კურსორზე მოდის).
 const SWINGS := [
@@ -250,3 +250,35 @@ func _trail_color_at(weight: float) -> Color:
 	var color := trail_color
 	color.a *= _trail_alpha * weight
 	return color
+
+
+## სხეულის კადრი იმავე საათს მიჰყვება, რომელსაც მახვილი და დაზიანება.
+## -1 = თავისუფალი დგომა; დანარჩენი — ატლასის კადრი.
+func get_animation_frame() -> int:
+	if _phase == Phase.READY:
+		return -1
+	var base := (_swing_index + 1) * 4
+	match _phase:
+		Phase.WINDUP:
+			if _is_finisher() and _phase_time >= _current_windup_time() * 0.4:
+				return base + 1
+			return base
+		Phase.ACTIVE:
+			if _is_finisher():
+				return base + 2
+			return base + 1 if _phase_time < active_time * 0.5 else base + 2
+		Phase.RECOVERY:
+			return base + 2 if _phase_time < minf(0.08, recovery_time * 0.4) else base + 3
+	return -1
+
+
+## დაზიანებამ, სიკვდილმა ან დაბრუნებამ ძველი დარტყმა აღარ უნდა გააგრძელოს.
+func cancel_attack() -> void:
+	_buffer_timer = 0.0
+	_combo_timer = 0.0
+	_next_swing = 0
+	_trail_alpha = 0.0
+	_hit_this_swing.clear()
+	_enter_phase(Phase.READY)
+	_blade.rotation = deg_to_rad(REST_ANGLE)
+	queue_redraw()

@@ -96,6 +96,8 @@ extends CharacterBody2D
 ## ამ სიღრმეზე ჩავარდნისას მოთამაშე საწყის ადგილას ბრუნდება.
 @export var fall_limit := 1300.0
 
+const MODEL_SCALE := 1.5
+
 const AFTERIMAGE := preload("res://effects/afterimage.gd")
 const HealthDisplay := preload("res://player/health_display.gd")
 const DASH_DUST := preload("res://effects/dash_dust.tscn")
@@ -142,6 +144,7 @@ var _dead := false
 var _flash_tween: Tween
 
 @onready var _visual: Node2D = $Visual
+@onready var _body: Sprite2D = $Visual/Body
 @onready var _sword: Sword = $Visual/Sword
 @onready var _material: ShaderMaterial = $Visual.material
 @onready var _health_display: HealthDisplay = $HUD/HealthDisplay
@@ -156,6 +159,7 @@ func _ready() -> void:
 	_material.set_shader_parameter("flash_color", hurt_flash_color)
 	_sword.swing_started.connect(_on_sword_swing_started)
 	_sword.turn_requested.connect(_on_sword_turn_requested)
+	_update_pose(0.0)
 
 
 # ეს ფუნქცია წამში 60-ჯერ ეშვება და ყოველ ჯერზე მოძრაობას ითვლის.
@@ -175,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	_hurt_invincible_timer -= delta
 	_dash_invincible_timer -= delta
 	_handle_dash(delta)
+	_sword.locked = _is_dashing() or _hurt_timer > 0.0
 	# დეშის დროს სიმძიმე არ მოქმედებს — პირდაპირ ხაზზე მივფრინავთ.
 	if not _is_dashing():
 		_apply_gravity(delta)
@@ -316,6 +321,8 @@ func _start_dash() -> void:
 	_dash_pose = 1.0
 	_sword.locked = true
 	velocity = Vector2(_dash_direction * dash_speed, 0.0)
+	_update_pose(0.0)
+	_body.update_animation(0.0)
 
 	_spawn_afterimage()
 	_ghost_timer = ghost_interval
@@ -343,7 +350,7 @@ func _update_pose(delta: float) -> void:
 		_dash_pose = move_toward(_dash_pose, 0.0, delta / DASH_POSE_RECOVERY)
 	_air_jump_pose = move_toward(_air_jump_pose, 0.0, delta / AIR_JUMP_POSE_RECOVERY)
 	var stretch := lerpf(1.0, dash_stretch, _dash_pose) / lerpf(1.0, air_jump_stretch, _air_jump_pose)
-	_visual.scale = Vector2(_facing * stretch, 1.0 / stretch)
+	_visual.scale = Vector2(_facing * stretch, 1.0 / stretch) * MODEL_SCALE
 	_visual.skew = _facing * deg_to_rad(dash_lean) * _dash_pose
 
 
@@ -390,6 +397,8 @@ func take_hit(damage: int, direction: Vector2, knockback := 1.0) -> bool:
 		_end_dash()
 	velocity = Vector2(direction.x * hurt_knockback_speed, -hurt_knockback_hop) * knockback
 	_hurt_timer = hurt_stun_time
+	_sword.cancel_attack()
+	_sword.locked = true
 	_hurt_invincible_timer = invincibility_time
 
 	if _health <= 0:
@@ -404,6 +413,8 @@ func is_invincible() -> bool:
 
 func _die() -> void:
 	_dead = true
+	_sword.cancel_attack()
+	_sword.locked = true
 	_hurt_invincible_timer = 0.0
 	_update_blink()
 	# მთლიანად წითლდება და ასე რჩება.
@@ -430,6 +441,8 @@ func _update_blink() -> void:
 
 
 func _respawn() -> void:
+	_sword.cancel_attack()
+	_body.reset_movement_animation()
 	if _is_dashing():
 		_end_dash()
 	global_position = _spawn_position

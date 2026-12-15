@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://enemies/melee_enemy.tscn" id="5_melee"]
 [ext_resource type="Script" path="res://levels/rooms/ledge_trim.gd" id="6_trim"]
 [ext_resource type="PackedScene" path="res://levels/rooms/gate.tscn" id="7_gate"]
+[ext_resource type="PackedScene" path="res://levels/rooms/pickup.tscn" id="8_pickup"]
+[ext_resource type="PackedScene" path="res://levels/rooms/light_path.tscn" id="9_path"]
 
 [node name="Bridge" type="Node2D"]
 script = ExtResource("1_room")
@@ -46,6 +48,24 @@ position = Vector2(-16, 480)
 shortcut_id = &"sun_passage"
 required_item = &"sun_key"
 locked_hint = "Look beyond the Sanctum beacon."
+
+[node name="LightstepCrest" parent="." instance=ExtResource("8_pickup")]
+position = Vector2(-224, 480)
+item_id = &"lightstep_crest"
+ability_id = &"lightstep"
+hint = "Jump onto the glowing path over the Bridge."
+
+[node name="WestStep" parent="." instance=ExtResource("9_path")]
+position = Vector2(368, 320)
+width = 416
+
+[node name="HighPath" parent="." instance=ExtResource("9_path")]
+position = Vector2(1216, 160)
+width = 1600
+
+[node name="EastStep" parent="." instance=ExtResource("9_path")]
+position = Vector2(2032, 320)
+width = 480
 
 [node name="Shortcut" parent="." instance=ExtResource("4_door")]
 position = Vector2(-480, 480)

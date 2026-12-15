@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/rooms/light_path.gd" id="1_path"]
+
+[sub_resource type="RectangleShape2D" id="Span"]
+resource_local_to_scene = true
+size = Vector2(384, 10)
+
+[node name="LightPath" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_path")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 5)
+shape = SubResource("Span")
+disabled = true
+one_way_collision = true

@@ -130,9 +130,12 @@ func _on_door(body: Node2D, door: Room.Door) -> void:
 
 
 func _on_pickup(body: Node2D, pickup: Room.Pickup) -> void:
-	if not _can_interact(body) or not progress.collect(pickup.item_id):
+	if not _can_interact(body) or not progress.collect(pickup.item_id, pickup.ability_id):
 		return
-	_show_notice(String(pickup.item_id).capitalize().to_upper() + " FOUND", pickup.hint)
+	if pickup.ability_id.is_empty():
+		_show_notice(String(pickup.item_id).capitalize().to_upper() + " FOUND", pickup.hint)
+	else:
+		_show_notice(String(pickup.ability_id).capitalize().to_upper() + " UNLOCKED", pickup.hint)
 	current_room.apply_progress(progress)
 
 

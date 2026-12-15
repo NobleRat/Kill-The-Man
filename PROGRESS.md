@@ -23,8 +23,10 @@
 
 - M2 gate and shortcut stage from clean `8c46db2`. Added the Sun Key beyond the beacon, the sealed west branch and a two-way passage. Each Game owns collected IDs and opened shortcuts. A regression caught a key granted at the previous position during revival. Keeping interactions locked through the first physics overlap batch fixed it. Clean Godot 4.7.2 import, all thirteen suites and 300 frames each of Game, TestLevel and TileLevel passed. Unlock, room and checkpoint tests also passed at fixed 30, 120 and 144 fps.
 
+- M2 traversal stage after `83f9105`. The Lightstep Crest in the west branch grants an ability that activates one-way steps and a high span in both directions. All fourteen suites and three 300-frame scene checks passed after a clean import. At fixed 30, 60, 120 and 144 fps the traversal tests covered early release, both coyote jumps, midair dash refresh, three air dashes, the closed roof and both original levels.
+
 ## Current work
-- M2 traversal stage. Add the separate Lightstep reward inside the west branch and test the high route in both directions. Full backtracking, visual checks and documentation follow.
+- M2 acceptance. Exercise the complete route with movement inputs, review the rendered rooms, document the progression contract and verify the final checkpoint.
 
 ## Known bugs
 - No outstanding reproduced bugs from the initial review or M1 checks. The beacon is in-memory only by design.

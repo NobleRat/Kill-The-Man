@@ -25,3 +25,12 @@ static func lock_plate(surface: CanvasItem, center: Vector2, color: Color) -> vo
 	surface.draw_circle(center + Vector2.UP * 5, 6, color)
 	surface.draw_colored_polygon(PackedVector2Array([center + Vector2.UP * 6,
 			center + Vector2(-5, 11), center + Vector2(5, 11)]), color)
+
+
+static func wings(surface: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+	for side in [-1, 1]:
+		for i in 3:
+			var tip := Vector2((27 - i * 6) * side, -17 + i * 12)
+			var base := Vector2(4 * side, -5 + i * 10)
+			surface.draw_colored_polygon(PackedVector2Array([center + base * size, center + tip * size,
+					center + (base + Vector2.DOWN * 7) * size]), color)

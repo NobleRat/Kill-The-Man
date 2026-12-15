@@ -6,6 +6,7 @@ const Door := preload("res://levels/rooms/door.gd")
 const Checkpoint := preload("res://levels/rooms/checkpoint.gd")
 const Gate := preload("res://levels/rooms/gate.gd")
 const Pickup := preload("res://levels/rooms/pickup.gd")
+const LightPath := preload("res://levels/rooms/light_path.gd")
 const RunProgress := preload("res://levels/run_progress.gd")
 
 ## Room scenes use the same origin as the game. Bounds are in world pixels.
@@ -17,6 +18,7 @@ var doors: Array[Door] = []
 var checkpoints: Array[Checkpoint] = []
 var gates: Array[Gate] = []
 var pickups: Array[Pickup] = []
+var light_paths: Array[LightPath] = []
 
 
 func entry(id: StringName) -> Marker2D:
@@ -50,6 +52,10 @@ func prepare(id: StringName) -> String:
 				if node.item_id == other.item_id:
 					return "Duplicate pickup '%s'" % node.item_id
 			pickups.append(node)
+		if node is LightPath:
+			if node.ability_id.is_empty():
+				return "Light path '%s' needs an ability ID" % node.name
+			light_paths.append(node)
 		if node is Checkpoint:
 			if not entry(node.entry_id):
 				return "Checkpoint '%s' needs an entry marker" % node.name
@@ -71,6 +77,8 @@ func apply_progress(progress: RunProgress) -> void:
 		gate.refresh(progress.opened_shortcuts.has(gate.shortcut_id), progress.collected_ids.has(gate.required_item))
 	for door in doors:
 		door.locked = not door.shortcut_id.is_empty() and not progress.opened_shortcuts.has(door.shortcut_id)
+	for path in light_paths:
+		path.active = progress.unlocked_abilities.has(path.ability_id)
 
 
 # Called in the isolated preview world once physics has registered the room.

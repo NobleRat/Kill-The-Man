@@ -31,11 +31,14 @@
 
 - M3.1 from clean `3554291`: added [v1 snapshots](save/save_data.gd) and visited-room and unique encounter sets. Successful arrivals count as visits; rejected previews do not. The new [save data suite](tests/test_save_data.gd) verifies JSON round trips, independent state, duplicate IDs, malformed records and unsupported versions. Failed parses leave the previous result intact. Clean Godot 4.7.2 import, all 16 suites at fixed 60 fps and 300 headless frames in each of Game, TestLevel and TileLevel passed without errors or warnings.
 
+- M3.2 from clean `fbc97d6`. [SaveManager](save/save_manager.gd) and [storage tests](tests/test_save_storage.gd) cover staged verification, backup recovery, protected files and reported failures. Baseline 16/16 and final candidate 17/17 suites passed on clean Godot 4.7.2 imports at fixed 60 fps, with three 300-frame scene checks each. Two separate headless processes wrote and reopened a Sanctum beacon snapshot with the key, shortcut, Lightstep and both visited rooms in isolated storage.
+- Fixed the first-write issue caught in review: an unverified checkpoint can no longer load or become the backup when archiving fails. The regression failed before the fix and passed after it. Independent re-review passed.
+
 ## Current work
-- M3.1 complete. F5 still starts on the Bridge. Next: M3.2 file storage. No player save files are read or written yet.
+- M3.2 complete. The storage service is tested independently. Game does not call it yet; R and quitting still clear the live run.
 
 ## Known bugs
-- No outstanding reproduced bugs in the tested scope. Checkpoint and unlocks are in memory only. R and quitting clear the run.
+- No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
-- M3.2: validate temporary writes, retain a known-good backup, protect unsupported files and test recovery and failed writes using isolated storage. Then integrate autosaving, catalog validation, safe placement, menus and a full quit/relaunch test. See [ROADMAP.md](ROADMAP.md).
+- M3.3: isolate gameplay tests before enabling autosave, connect permanent changes to storage, surface failures, validate saved IDs and restore at a safe checkpoint. Menus and the full quit/relaunch acceptance run follow in M3.4 and M3.5. See [ROADMAP.md](ROADMAP.md).

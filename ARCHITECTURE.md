@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated through M3.1, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
+Updated through M3.2, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
 
 ## Running the game
 
@@ -65,7 +65,17 @@ Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). I
 
 - `SaveData.snapshot(room, entry, progress)` takes the **checkpoint** pair, not the current door or pit return. It returns a detached dictionary with `version: 1`, `checkpoint_room`, `checkpoint_entry` and the five sets above as sorted string arrays. An invalid ID returns an empty dictionary; never write it. Use case-sensitive ASCII identifiers for all IDs (letters, digits and underscores, no leading digit).
 - Create `var decoded := SaveData.new()` and pass the parsed JSON value to `decoded.parse(data)`. Only `OK` replaces its `checkpoint_room`, `checkpoint_entry` and `progress`. Duplicate IDs collapse into one set entry. `ERR_UNAVAILABLE` means an unsupported integer version; `ERR_INVALID_DATA` means malformed input, including missing or extra v1 fields. Neither error changes an earlier successful result.
-- This checks structure, not whether a room, marker or reward still exists. Continue must validate the catalog and spawn before applying a restored run. There is still no disk save or automatic restoration.
+- This checks structure, not whether a room, marker or reward still exists. Continue must validate the catalog and spawn before applying a restored run.
+
+### M3.2 — single-slot file storage
+
+[SaveManager](save/save_manager.gd) is a synchronous `RefCounted` service, not an autoload. `SaveManager.new()` uses `user://`; tests pass an existing private directory instead. Use one writer per slot. Game does not call the service yet.
+
+- `read_save()` returns `error`, `source` (filename) and `data` (a decoded `SaveData` only on `OK`). Reads never modify files. Missing or malformed candidates allow fallback in order: `save.json`, `save.backup.json`, then `save.tmp.json`. A committed backup outranks a pending write. Tell the player when the source is not the active file.
+- `ERR_FILE_NOT_FOUND` means no candidate; `ERR_INVALID_DATA` means damaged data with no usable fallback. Unsupported versions (`ERR_UNAVAILABLE`), files over 1 MiB (`ERR_PARAMETER_RANGE_ERROR`) and I/O errors stop the search rather than silently loading older progress. These conditions in any candidate or the separate staging file block writes.
+- `write_save(snapshot)` returns a Godot `Error`. It checks v1 data and existing files, protects a sole recoverable temporary save as backup, then writes and closes `save.stage.json`. Only after byte comparison, JSON parsing and schema validation does it rename staging to `save.tmp.json`. It rotates a good active file to backup and renames the verified temporary file into place.
+- Reads ignore staging even if it contains valid JSON or a rename failed. Malformed files and leftover staging files are moved to numbered `.damaged.N` siblings before reuse. If that fails, writing stops.
+- A failed final rename can leave no active file. Read through the service to recover the previous checkpoint from backup, then retry. This handles interrupted writes, not concurrent writers or a guarantee against physical disk failure.
 
 ### Add a room in the Godot editor
 
@@ -182,16 +192,17 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 
 - The room catalog uses direct scene references. One room is active and at most one destination is staged. Large catalogs may eventually need measured loading budgets.
 - Validation checks the actual destination before each transfer. It does not prove that every path in an authored room is reachable. Test links and enemy reach when changing layouts.
-- Progression and checkpoint state last for one Game instance. The project has no disk saves, Continue menu or map.
+- Gameplay still lasts for one Game instance. Disk storage is available but not connected to Game. There is no Continue menu or map.
 - Body reads internal player timers, Blade positioning and rotation depend on two scripts, and enemy variants share node paths. Preserve the existing physics order when editing these systems.
 
 ## Verification baseline
 
-Godot 4.7.2 imported a clean M3.1 copy. All sixteen suites passed at fixed 60 fps. The default route and both original levels completed 300 headless frames each. The two playthroughs share a [movement and capture driver](tests/route_driver.gd) and set HP to 10 so the next guard hit is lethal. M2 Forward Plus captures checked the signs, approach to the gate, high crossing, descent, shortcut, checkpoint and revival.
+Godot 4.7.2 imported a clean M3.2 copy. All seventeen suites passed at fixed 60 fps. The default route and both original levels completed 300 headless frames each. The two playthroughs share a [movement and capture driver](tests/route_driver.gd) and set HP to 10 so the next guard hit is lethal. M2 Forward Plus captures checked the signs, approach to the gate, high crossing, descent, shortcut, checkpoint and revival.
 
 | Test | Coverage |
 | --- | --- |
 | [test_save_data.gd](tests/test_save_data.gd) | V1 JSON round trip, snapshot isolation, duplicate IDs, unsupported versions, malformed fields and rejection without partial mutation |
+| [test_save_storage.gd](tests/test_save_storage.gd) | Private test directory, backup rotation, interrupted writes, damaged and incompatible files, size limits, blocked staging, mismatched read-back, failed rename and retry |
 | [test_backtracking.gd](tests/test_backtracking.gd) | Complete movement-driven M2 route, both arches, high crossing, pit, guard death, revisit and R |
 | [test_unlocks.gd](tests/test_unlocks.gd) | Locked gate, reverse seal, single collection, dead or unrelated bodies, checkpoint reload before and after opening, and fresh run |
 | [test_lightstep.gd](tests/test_lightstep.gd) | Ability grant, independent one-way shapes, early release, both directions, coyote jumps, camera clearance, attempted aerial bypass and dash chains in all three levels |

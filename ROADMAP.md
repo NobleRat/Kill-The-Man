@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.1 is complete. Next: M3.2, safe file storage.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.2 is complete. Next: M3.3, gameplay integration.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -60,10 +60,10 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 
 ## M3 — resume safely after quitting
 
-Target: one versioned save in `user://`. Only the in-memory format is complete.
+Target: one versioned save in `user://`. The [file service](save/save_manager.gd) is independent of Game. Saving during play and resuming from a menu are separate steps.
 
 - [x] **M3.1 — Data model.** [SaveData v1](save/save_data.gd) round-trips the checkpoint IDs, collected items, abilities, shortcuts, visited rooms and unique encounter flags through JSON. Only committed rooms count. [Tests](tests/test_save_data.gd) cover duplicate IDs, malformed data, unsupported versions and independent restoration. Clean import, 16 suites and three 300-frame scene checks passed. Keep live nodes, paths, timers, particles, transient enemies and positions out of saves.
-- [ ] **M3.2 — Safe file storage.** Write a temporary file, read it back and validate before replacing the active save. Retain a last-known-good copy, preserve damaged or unsupported files and surface write failures to callers. Test with isolated paths. Add migration tests whenever the schema changes.
+- [x] **M3.2 — Safe file storage.** Verified staged bytes and schema before rotation, last-known-good recovery, preservation of damaged and unsupported files, and error returns. [Isolated tests](tests/test_save_storage.gd) include failed quarantine and retry. Two Godot processes wrote and reopened the same snapshot. All 17 suites and three scene checks passed. Add migration tests whenever the schema changes.
 - [ ] **M3.3 — Gameplay integration.** Save on checkpoint activation and permanent rewards, including shortcuts and new visits. Report failures visibly. Validate IDs against the room catalog, restore before room setup and provide safe fallback placement.
 - [ ] **M3.4 — New Game and Continue.** Prevent accidental loss of existing saves, including on restart. Keep the standalone levels usable.
 - [ ] **M3.5 — Acceptance.** Run the baseline and the quit/relaunch and recovery tests below.

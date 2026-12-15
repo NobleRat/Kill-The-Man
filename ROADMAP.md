@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor) and [test commands](ARCHITECTURE.md#verification-baseline). M2 and later milestones remain proposals.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). Work stops before M3.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -30,17 +30,33 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 3. Walk left through the arch. Fall into the gap. Confirm the player returns to `bridge / East` with unchanged health and the same guard.
 4. Jump back over the gap and let the guard exhaust the player's HP. Confirm the player returns at `sanctum / Beacon` with full health. Restart with R and confirm the run begins back on the Bridge.
 
-**Stopping point.** The checkpoint belongs to this run only. Disk saves, progression gates and further regions have not been started.
+**M1 handoff.** The checkpoint belongs to the current run. M2 builds on the room IDs, safe entries and recovery rules above.
 
-## M2 — make backtracking rewarding
+## M2 — make backtracking rewarding • complete
 
-Depends on M1's IDs, safe entries and recovery rules.
+**The Sun Key opens a branch on the Bridge.** The branch contains the Lightstep Crest and a second connection to the Sanctum. Both rewards, the open passage and Lightstep survive room changes, pits and death during the run.
 
-- Add a visible blocked branch in A. Put one permanent unlock in B that makes the branch usable on return. A simple key or switch proves the world-state path while leaving current movement intact.
-- Add an interaction or pickup contract, clear feedback for unmet requirements and a session record for collected IDs, unlocked abilities and opened shortcuts. Keep these facts separate from temporary dash cooldowns and remaining air jumps.
-- Follow the key or switch with one traversal unlock that changes how the player crosses a familiar space. For example, let the pickup activate lift platforms in previously visited shafts. Keep the baseline jump and dash available. Tune with the [measured jump and dash examples](ARCHITECTURE.md#traversal-measurements-for-room-design). Check both directions, early release, coyote jumps, air-jump dash refresh and repeated air dashes. Record intentional shortcuts.
+| Acceptance criterion | Verified outcome |
+| --- | --- |
+| Discover the lock and reward | The west gate and crest are visible from the Bridge start. The bars stop a dash. The roof stops an approach from the upper ledge with an air jump and three dashes. Contact gives directions to the key beyond the Sanctum beacon. |
+| Make the return matter | Taking the Sun Key leaves the east Sanctum arch sealed. Returning through the original route and touching the Bridge gate opens both shortcut arches. Either direction lands clear of the opposite door. |
+| Record permanent changes once | [RunProgress](levels/run_progress.gd) separately tracks collected IDs, unlocked abilities and opened shortcuts. Repeated grants do nothing. A dead body, unrelated actor or preview cannot take an item. The first overlap batch on revival cannot grant a pickup at the old position. |
+| Change how the Bridge plays | The Lightstep Crest turns three sets of faint wings into one-way platforms. Both directions work with two 160 px climbs. Camera framing shows the guard and pit below. The original ledge, ground encounter, pit and door remain playable. |
+| Preserve movement | Early release stays below the step. Coyote jumps preserve the extra jump. The air jump restores dash and a third dash works after cooldown. Both original test scenes passed the same air sequence. |
+| Recover and revisit | The [input playthrough](tests/test_backtracking.gd) takes the shortcut both ways, crosses above the pit, falls on the lower route, dies to the guard, revives at the beacon and returns through the cleared branch. R restores the lock, both pickups and dormant platforms. |
+| Verify the milestone | Clean Godot 4.7.2 import, fifteen automated suites and 300 headless frames in each playable scene. Both playthroughs and the new tests passed at fixed 30, 60, 120 and 144 fps. Reviewed Forward Plus captures at 1152 × 648 and 1024 × 768. A separate 50-round-trip shortcut check retained one player, one active room and stable node counts. |
 
-**Exit test.** See the blocked route, reach B, unlock it, return, open the shortcut, die and revisit. The reward cannot be duplicated, the return path remains usable and a fresh run starts locked. The original test levels retain every ability.
+### Repeat the backtracking playtest
+
+1. Start with F5. Walk left into the gate to read the hint. Follow the original route right to the Sanctum and light the beacon.
+2. Walk farther right to take the Sun Key. Check that the arch there still directs you to the Bridge. Jump back onto the dais, leave through the west arch and retrace the Bridge to its west end.
+3. Walk through the gate to take the Lightstep Crest. Keep going left through the newly opened arch. Walk right through its partner to return to the Bridge start.
+4. Jump right onto the first glowing step, then onto the high path. Run above the guard and gap. Cross back in the other direction or take the original east door. On the lower route, fall into the pit and then let the guard exhaust your HP.
+5. From the lit beacon, take the shortcut on the right. Confirm that the bars are open, both rewards are gone and the glowing path still works. Press R and confirm that the gate locks again.
+
+**Intentional shortcuts.** The original guard bypass and running pit jump remain available immediately. After the crest, a timed double jump from below either end can skip the first light step. See [traversal measurements](ARCHITECTURE.md#traversal-measurements-for-room-design).
+
+**Stopping point.** All progression belongs to the current Game. R and quitting start the next run from scratch. No M3 save files or menus have been added.
 
 ## M3 — resume safely after quitting
 

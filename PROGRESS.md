@@ -25,13 +25,15 @@
 
 - M2 traversal stage after `83f9105`. The Lightstep Crest in the west branch grants an ability that activates one-way steps and a high span in both directions. All fourteen suites and three 300-frame scene checks passed after a clean import. At fixed 30, 60, 120 and 144 fps the traversal tests covered early release, both coyote jumps, midair dash refresh, three air dashes, the closed roof and both original levels.
 
-- M2 acceptance after `75c177d`. [The new playthrough](tests/test_backtracking.gd) exercises the key, both directions of the shortcut, Lightstep, local fall, lethal guard hit, recovery, revisit and restart. Reviewed Forward Plus renders at 1152 × 648 and 1024 × 768. The first high-path render hid the pit. The camera now shows the lower route from that span and restores the normal lead on takeoff or travel. All fifteen suites passed at normal speed after clean import, along with three 300-frame headless checks. Both playthroughs and all new suites passed at fixed 30, 60, 120 and 144 fps.
+- M2 acceptance at `1fb6934`. [The new playthrough](tests/test_backtracking.gd) exercises the key, both directions of the shortcut, Lightstep, local fall, lethal guard hit, recovery, revisit and restart. Reviewed Forward Plus renders at 1152 × 648 and 1024 × 768. The first high-path render hid the pit. The camera now shows the lower route from that span and restores the normal lead on takeoff or travel. All fifteen suites passed at normal speed after clean import, along with three 300-frame headless checks. Both playthroughs and all new suites passed at fixed 30, 60, 120 and 144 fps.
+
+- Verified direct double-jump access to the unlocked high span from x = 464 and 1910. A 50-round-trip shortcut probe retained one player, one active room and 80 nodes at each Bridge return. Updated [ARCHITECTURE.md](ARCHITECTURE.md) with the run state, editor instructions and checks, and [ROADMAP.md](ROADMAP.md) with M2 acceptance and replay steps.
 
 ## Current work
-- M2 documentation and final verification of the committed project.
+- M2 complete. F5 starts the Bridge with the west gate locked. The key is past the Sanctum beacon. Return to the gate for the shortcut and Lightstep. Stopped before M3.
 
 ## Known bugs
-- No outstanding reproduced bugs from the initial review or M1 checks. The beacon is in-memory only by design.
+- No outstanding reproduced bugs from the review, M1 or M2 checks. Checkpoint and unlocks are in memory only. R and quitting clear the run.
 
 ## Remaining objectives
-- Finish and verify M2 backtracking and unlocks. Disk persistence and later work remain out of scope. See [ROADMAP.md](ROADMAP.md).
+- M3 and later milestones remain pending. No save, load or Continue implementation has started. See [ROADMAP.md](ROADMAP.md).

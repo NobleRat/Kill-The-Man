@@ -5,6 +5,8 @@ extends StaticBody2D
 const Mark := preload("res://levels/rooms/waymark.gd")
 
 @export var ability_id := &"lightstep"
+## Optional depth to show below a rider's feet so the old route stays visible.
+@export_range(0, 384, 16) var view_below := 0
 @export_range(64, 4096, 32) var width := 384:
 	set(value):
 		width = value
@@ -25,6 +27,11 @@ var active := false:
 
 func _ready() -> void:
 	_update_width()
+
+
+func underfoot(feet: Vector2) -> bool:
+	var point := to_local(feet)
+	return active and absf(point.y) < 1.0 and absf(point.x) <= width * 0.5
 
 
 func _update_width() -> void:

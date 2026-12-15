@@ -3,6 +3,7 @@ extends SceneTree
 var game
 var player
 var failures := 0
+var lost_player := false
 
 
 func check(ok: bool, message: String) -> void:
@@ -18,6 +19,16 @@ func _initialize() -> void:
 func ticks(count: int) -> void:
 	for i in count:
 		await physics_frame
+
+
+func watch_camera() -> void:
+	if game.transitioning or lost_player:
+		return
+	var screen := root.get_visible_rect()
+	var head: Vector2 = root.canvas_transform * (player.global_position + Vector2.UP * 96)
+	var feet: Vector2 = root.canvas_transform * player.global_position
+	lost_player = not screen.has_point(head) or not screen.has_point(feet)
+	check(not lost_player, "Player left the view at %s" % player.global_position)
 
 
 func jump_to(floor_y: float, cut := false) -> void:
@@ -51,6 +62,9 @@ func cross_high_path(right: bool) -> void:
 		if not player.is_on_floor():
 			break
 		if absf(player.position.y - 160) < 1.0:
+			if not crossed_pit and absf(player.position.x - 1520) < 5:
+				var edge := root.canvas_transform * Vector2(1440, 480)
+				check(root.get_visible_rect().has_point(edge), "The lower pit must stay visible from the high span")
 			crossed_guard = crossed_guard or absf(player.position.x - 880) < 5
 			crossed_pit = crossed_pit or absf(player.position.x - 1520) < 5
 	check(crossed_guard and crossed_pit and player._health == 100, "Walk safely above both obstacles")
@@ -61,6 +75,8 @@ func cross_high_path(right: bool) -> void:
 	Input.action_release("jump")
 	Input.action_release(key)
 	check(player.velocity.y < -1300 and player._air_jumps_left == 1, "Coyote jump must keep the extra jump")
+	await ticks(5)
+	check(game.camera.position.y == -156.0, "Jumping off the span restores normal camera lead")
 
 
 func air_dash() -> void:
@@ -101,6 +117,8 @@ func check_air_chain(direction := "move_right") -> void:
 
 
 func run() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1152, 648)
 	change_scene_to_file("res://levels/game.tscn")
 	await scene_changed
 	game = current_scene
@@ -140,6 +158,7 @@ func run() -> void:
 		check(not collider.disabled and collider.one_way_collision, "Unlock the current room immediately")
 		check(collider.shape.size.x == path.width, "Each span needs an independent shape")
 
+	physics_frame.connect(watch_camera)
 	await cross_high_path(true)
 	await cross_high_path(false)
 	game.travel(&"bridge", &"Start")
@@ -151,6 +170,7 @@ func run() -> void:
 	Input.action_release("move_right")
 	await ticks(8)
 	await check_air_chain()
+	physics_frame.disconnect(watch_camera)
 	for level in ["test_level", "tile_level"]:
 		change_scene_to_file("res://levels/%s.tscn" % level)
 		await scene_changed

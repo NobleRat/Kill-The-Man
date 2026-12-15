@@ -44,6 +44,20 @@ func broken_room(at: Vector2, duplicate := false) -> PackedScene:
 	return result
 
 
+func broken_unlock(node_name: String, field: String) -> PackedScene:
+	var room = game.rooms[&"bridge"].instantiate()
+	if field.is_empty():
+		var copy = room.get_node(node_name).duplicate()
+		room.add_child(copy)
+		copy.owner = room
+	else:
+		room.get_node(node_name).set(field, &"")
+	var scene := PackedScene.new()
+	check(scene.pack(room) == OK, "Progression fixture must pack")
+	room.free()
+	return scene
+
+
 func run() -> void:
 	game = load("res://levels/game.tscn").instantiate()
 	game.transition_failed.connect(func(reason): errors.append(reason))
@@ -67,6 +81,14 @@ func run() -> void:
 	await expect_rejection(&"invalid", &"West", "intersects")
 	game.rooms[&"invalid"] = broken_room(Vector2(272, 300))
 	await expect_rejection(&"invalid", &"West", "ground")
+	game.rooms[&"invalid"] = broken_unlock("WestGate", "required_item")
+	await expect_rejection(&"invalid", &"Start", "required item")
+	game.rooms[&"invalid"] = broken_unlock("HighPath", "ability_id")
+	await expect_rejection(&"invalid", &"Start", "ability ID")
+	game.rooms[&"invalid"] = broken_unlock("LightstepCrest", "item_id")
+	await expect_rejection(&"invalid", &"Start", "item ID")
+	game.rooms[&"invalid"] = broken_unlock("LightstepCrest", "")
+	await expect_rejection(&"invalid", &"Start", "Duplicate pickup")
 	Input.action_press("move_right")
 	for tick in 10:
 		await physics_frame

@@ -25,8 +25,10 @@
 
 - M2 traversal stage after `83f9105`. The Lightstep Crest in the west branch grants an ability that activates one-way steps and a high span in both directions. All fourteen suites and three 300-frame scene checks passed after a clean import. At fixed 30, 60, 120 and 144 fps the traversal tests covered early release, both coyote jumps, midair dash refresh, three air dashes, the closed roof and both original levels.
 
+- M2 acceptance after `75c177d`. [The new playthrough](tests/test_backtracking.gd) exercises the key, both directions of the shortcut, Lightstep, local fall, lethal guard hit, recovery, revisit and restart. Reviewed Forward Plus renders at 1152 × 648 and 1024 × 768. The first high-path render hid the pit. The camera now shows the lower route from that span and restores the normal lead on takeoff or travel. All fifteen suites passed at normal speed after clean import, along with three 300-frame headless checks. Both playthroughs and all new suites passed at fixed 30, 60, 120 and 144 fps.
+
 ## Current work
-- M2 acceptance. Exercise the complete route with movement inputs, review the rendered rooms, document the progression contract and verify the final checkpoint.
+- M2 documentation and final verification of the committed project.
 
 ## Known bugs
 - No outstanding reproduced bugs from the initial review or M1 checks. The beacon is in-memory only by design.

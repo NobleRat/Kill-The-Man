@@ -61,6 +61,7 @@ width = 416
 
 [node name="HighPath" parent="." instance=ExtResource("9_path")]
 position = Vector2(1216, 160)
+view_below = 384
 width = 1600
 
 [node name="EastStep" parent="." instance=ExtResource("9_path")]

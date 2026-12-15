@@ -21,9 +21,11 @@ var checkpoint_entry: StringName
 var transitioning := false
 var progress := RunProgress.new()
 var _notice_tween: Tween
+var _view_bottom := -INF
 
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Player/Camera2D
+@onready var _normal_camera_y := camera.position.y
 @onready var _preview: SubViewport = $Preview
 @onready var _notice: Label = $Feedback/Notice
 
@@ -106,6 +108,8 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 	_refresh_checkpoints()
 	player.effect_parent = room
 	player.fall_limit = room.fall_y
+	_view_bottom = -INF
+	camera.position.y = _normal_camera_y
 	_fit_camera()
 	Effects.clear_shake()
 	player.place_at(marker.global_position, revive)
@@ -201,6 +205,25 @@ func _fail(reason: String) -> void:
 		# Both links failed. The current room's entrance already passed validation.
 		player.place_at(current_room.entry(current_entry).global_position, true)
 	player.set_travel_locked(false)
+
+
+func _physics_process(_delta: float) -> void:
+	if transitioning or not current_room:
+		return
+	if player.is_on_floor():
+		for path in current_room.light_paths:
+			if path.view_below > 0 and path.underfoot(player.global_position):
+				_view_bottom = path.global_position.y + path.view_below
+	if _view_bottom == -INF:
+		return
+	# Hold the lower route in view as we step off. Resume normal tracking
+	# when jumping up or once the follow camera catches up on the way down.
+	var center_y := _view_bottom - get_viewport_rect().size.y * 0.5 / camera.zoom.y
+	if player.velocity.y < 0 or player.global_position.y + _normal_camera_y >= center_y:
+		_view_bottom = -INF
+		camera.position.y = _normal_camera_y
+	else:
+		camera.position.y = center_y - player.global_position.y
 
 
 func _fit_camera() -> void:

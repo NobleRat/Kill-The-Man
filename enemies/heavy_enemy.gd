@@ -168,8 +168,10 @@ func _impact() -> void:
 	_spawn_effect(DASH_DUST, dust_at, Vector2(1.0, -0.4))
 	_spawn_effect(DASH_DUST, dust_at, Vector2(-1.0, -0.4))
 	for body in _hitbox.get_overlapping_bodies():
+		if not body.has_method("take_hit") or AttackPath.blocked(self, body):
+			continue
 		# take_hit აბრუნებს false-ს, თუ მოთამაშე ამ დროს დაუზიანებელია (მაგ. დეშის დროს).
-		if body.has_method("take_hit") and body.take_hit(attack_damage, Vector2(_direction, 0.0), attack_knockback):
+		if body.take_hit(attack_damage, Vector2(_direction, 0.0), attack_knockback):
 			Effects.hitstop(attack_hitstop)
 			Effects.shake(attack_shake)
 

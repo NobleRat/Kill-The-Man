@@ -20,6 +20,8 @@ signal swing_started
 ## მახვილი ვიღაცას მოხვდა.
 signal hit_landed(target: Node2D)
 
+const AttackPath := preload("res://world/attack_path.gd")
+
 @export_group("ფაზები")
 ## მომზადება: რამდენ წამს იწევს მახვილი (1-ლი და მე-2 დარტყმა).
 @export var windup_time := 0.06
@@ -213,6 +215,8 @@ func _check_hits() -> void:
 	for body in targets:
 		# ერთ მოქნევაში ერთ მტერს მხოლოდ ერთხელ ვურტყამთ.
 		if body in _hit_this_swing or not body.has_method("take_hit"):
+			continue
+		if AttackPath.blocked(self, body):
 			continue
 		_hit_this_swing.append(body)
 		var damage := finisher_damage if finisher else hit_damage

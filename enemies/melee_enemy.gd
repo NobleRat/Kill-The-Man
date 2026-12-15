@@ -142,9 +142,11 @@ func _check_hit() -> void:
 	if _hit_player:
 		return
 	for body in _hitbox.get_overlapping_bodies():
+		if not body.has_method("take_hit") or AttackPath.blocked(self, body):
+			continue
 		# take_hit აბრუნებს false-ს, თუ მოთამაშე ამ დროს დაუზიანებელია (მაგ. დეშის დროს) —
 		# მაშინ ჭრა გრძელდება და დეშის დასრულების მერეც შეიძლება მოხვდეს.
-		if body.has_method("take_hit") and body.take_hit(attack_damage, Vector2(_direction, 0.0), attack_knockback):
+		if body.take_hit(attack_damage, Vector2(_direction, 0.0), attack_knockback):
 			_hit_player = true
 			Effects.hitstop(attack_hitstop)
 			Effects.shake(attack_shake)

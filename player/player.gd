@@ -441,6 +441,7 @@ func _update_blink() -> void:
 
 
 func _respawn() -> void:
+	_jump_buffer_timer = 0.0
 	_sword.cancel_attack()
 	_body.reset_movement_animation()
 	if _is_dashing():
@@ -448,3 +449,6 @@ func _respawn() -> void:
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
 	reset_physics_interpolation()
+	# კამერის ახალი სამიზნე უკვე ცნობილია. პირველივე კადრი ამ პოზიციიდან დაიწყოს.
+	$Camera2D.reset_smoothing()
+	$Camera2D.reset_physics_interpolation()

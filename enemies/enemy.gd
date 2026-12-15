@@ -6,6 +6,7 @@ extends CharacterBody2D
 ## (შორიდან მსროლელი) და heavy_enemy.gd (მძიმე) — ამ სკრიპტზეა აგებული: დარტყმის მიღება, სიკვდილი და
 ## საერთო დამხმარე ფუნქციები ყველასთვის აქ არის დაწერილი.
 
+const AttackPath := preload("res://world/attack_path.gd")
 const HIT_SPARK := preload("res://effects/hit_spark.tscn")
 const DEATH_BURST := preload("res://effects/death_burst.tscn")
 

@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated 15 December 2026 for M2, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
+Updated through M3.1, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
 
 ## Running the game
 
@@ -43,19 +43,29 @@ SceneTree root
 2. [Room.prepare](levels/rooms/room.gd#L34) checks the scene root, entry and checkpoint references, progression IDs and sole ownership of player and camera. Game locks player input and damage. The source stays in place. [Room.apply_progress](levels/rooms/room.gd#L68) removes collected pickups and sets gate, arch and platform states before physics registration.
 3. The preview viewport isolates destination physics. [Spawn checks](levels/rooms/room.gd#L85) use the player's rectangle, room bounds, fall line, three floor rays and collision layers for obstacles, enemies, doors, gate approaches and pickups. The requested entrance and all checkpoint markers must pass. On failure the candidate is discarded, the source stays playable and `transition_failed(reason)` reports why. A bad initial entry has no safe source, so startup stays locked and reports the configuration error.
 4. Game replaces the old room, binds the new triggers and sets the effect parent, fall depth, camera bounds and spawn. Interactions stay locked through the first batch of area overlaps, which can refer to the player's previous position. Then `room_changed(room_id, entry_id)` signals that control has returned. Contact with a new beacon emits `checkpoint_activated(room_id, entry_id)`.
-5. [Camera framing](levels/game.gd#L229) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
+5. [Camera framing](levels/game.gd#L230) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
 
 ### Permanent unlocks during a run
 
-Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). Its three dictionaries act as sets of stable `StringName` IDs. The checkpoint pair belongs to Game. HP, remaining jumps, dash timers, combo and protection stay with Player.
+Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). Its five dictionaries act as sets of stable `StringName` IDs. Membership means the key exists; remove a key to clear a flag. The checkpoint pair belongs to Game. HP, remaining jumps, dash timers, combo and protection stay with Player.
 
 | Record | IDs | When it changes |
 | --- | --- | --- |
 | `collected_ids` | `sun_key`, `lightstep_crest` | The living player touches the corresponding pickup in the active room. A duplicate collection returns false before granting anything. |
 | `opened_shortcuts` | `sun_passage` | Contact with WestGate at x = −16 while carrying `sun_key` removes the bars and unseals both ends. The key remains collected. The Sanctum arch alone cannot open the passage. |
 | `unlocked_abilities` | `lightstep` | Taking the crest at x = −224 gives the ability and activates the three one-way spans. The ability does not consume a jump or change dash timing. |
+| `visited_rooms` | `bridge`, `sanctum` | [Game._finish](levels/game.gd#L183) records each committed arrival before `room_changed`. Failed requests and previews do not count. |
+| `defeated_encounters` | None authored yet | Reserved for permanent, unique encounter defeats. Ordinary enemies do not set flags. |
 
 [Contact handlers](levels/game.gd#L123) accept the persistent player only while alive and outside a transition. Only committed rooms receive connections. After a successful grant the active room immediately reapplies progression. Collision changes during overlap callbacks are deferred until physics is safe. The same state is applied before validating rebuilt rooms on travel and revival. [Waymark](levels/rooms/waymark.gd) draws in-world signs and symbols. Feedback/Notice briefly shows the missing requirement, directions or reward.
+
+### M3.1 — progression snapshots
+
+[SaveData](save/save_data.gd) translates between run state and plain JSON-compatible values. It does not read files, start a room or change the active game.
+
+- `SaveData.snapshot(room, entry, progress)` takes the **checkpoint** pair, not the current door or pit return. It returns a detached dictionary with `version: 1`, `checkpoint_room`, `checkpoint_entry` and the five sets above as sorted string arrays. An invalid ID returns an empty dictionary; never write it. Use case-sensitive ASCII identifiers for all IDs (letters, digits and underscores, no leading digit).
+- Create `var decoded := SaveData.new()` and pass the parsed JSON value to `decoded.parse(data)`. Only `OK` replaces its `checkpoint_room`, `checkpoint_entry` and `progress`. Duplicate IDs collapse into one set entry. `ERR_UNAVAILABLE` means an unsupported integer version; `ERR_INVALID_DATA` means malformed input, including missing or extra v1 fields. Neither error changes an earlier successful result.
+- This checks structure, not whether a room, marker or reward still exists. Continue must validate the catalog and spawn before applying a restored run. There is still no disk save or automatic restoration.
 
 ### Add a room in the Godot editor
 
@@ -108,7 +118,7 @@ A 150 px gap like the TestLevel pit is within a running single jump. Allow room 
 
 **Intentional shortcuts.** The original upper ledge at y = 320 bypasses the guard before either pickup. The 160 px pit still accepts a running single jump. The west wall and roof close the way to the crest even after jumping from that ledge and chaining three air dashes. Once Lightstep is active, the west step (x = 160–576) and east step (x = 1792–2272) rise 160 px from the floor. A second ordinary jump reaches the high span (x = 416–2016, y = 160). A well-timed double jump from below can skip the step. Both routes let the player run over the guard and the pit.
 
-The [high-path camera](levels/game.gd#L210) frames 384 px below the span on landing so the old route remains visible. It holds that view on descent until the normal camera catches up. Jumping upward restores the normal lead. The original scenes use their existing camera behavior.
+The [high-path camera](levels/game.gd#L211) frames 384 px below the span on landing so the old route remains visible. It holds that view on descent until the normal camera catches up. Jumping upward restores the normal lead. The original scenes use their existing camera behavior.
 
 ## Combat and presentation
 
@@ -164,7 +174,7 @@ On an [accepted hit](player/player.gd#L396), Player updates the HUD, flashes, ca
 | R | Effects autoload | [Level](levels/level.gd#L5) reloads the current scene. The new Game starts with empty progression and the initial checkpoint. |
 | Quit | No run data | A new session starts from the configured start marker. |
 
-If a checkpoint link breaks, [Game](levels/game.gd#L191) reports it and retries the initial entry once. If that link is also broken it revives at the current room's previously validated entrance. Original test scenes use Player's standalone death reload.
+If a checkpoint link breaks, [Game](levels/game.gd#L192) reports it and retries the initial entry once. If that link is also broken it revives at the current room's previously validated entrance. Original test scenes use Player's standalone death reload.
 
 ## Review follow-up and limitations
 
@@ -177,15 +187,16 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 
 ## Verification baseline
 
-Godot 4.7.2 imported the project from a clean copy. All fifteen suites passed. The default route and both original levels completed 300 headless frames each. The two playthroughs share a [movement and capture driver](tests/route_driver.gd) and set HP to 10 so the next guard hit is lethal. Forward Plus captures checked the signs, approach to the gate, high crossing, descent, shortcut, checkpoint and revival.
+Godot 4.7.2 imported a clean M3.1 copy. All sixteen suites passed at fixed 60 fps. The default route and both original levels completed 300 headless frames each. The two playthroughs share a [movement and capture driver](tests/route_driver.gd) and set HP to 10 so the next guard hit is lethal. M2 Forward Plus captures checked the signs, approach to the gate, high crossing, descent, shortcut, checkpoint and revival.
 
 | Test | Coverage |
 | --- | --- |
+| [test_save_data.gd](tests/test_save_data.gd) | V1 JSON round trip, snapshot isolation, duplicate IDs, unsupported versions, malformed fields and rejection without partial mutation |
 | [test_backtracking.gd](tests/test_backtracking.gd) | Complete movement-driven M2 route, both arches, high crossing, pit, guard death, revisit and R |
 | [test_unlocks.gd](tests/test_unlocks.gd) | Locked gate, reverse seal, single collection, dead or unrelated bodies, checkpoint reload before and after opening, and fresh run |
 | [test_lightstep.gd](tests/test_lightstep.gd) | Ability grant, independent one-way shapes, early release, both directions, coyote jumps, camera clearance, attempted aerial bypass and dash chains in all three levels |
 | [test_rooms.gd](tests/test_rooms.gd) | Ten round trips, alternate start, persistent identity, HP, camera bounds at three aspect ratios and projectile cleanup |
-| [test_room_validation.gd](tests/test_room_validation.gd) | Unknown room, absent entry, duplicate player, unsafe spawns, pickup overlap, missing IDs, duplicate pickup, concurrent requests and valid retry |
+| [test_room_validation.gd](tests/test_room_validation.gd) | Unknown room, absent entry, duplicate player, unsafe spawns, pickup overlap, missing IDs, duplicate pickup, concurrent requests, valid retry and committed visits only |
 | [test_checkpoint.gd](tests/test_checkpoint.gd) | Initial checkpoint, competing damage and travel, hitstop, reuse, broken checkpoint and restart during death |
 | [test_playthrough.gd](tests/test_playthrough.gd) | Movement-driven Bridge → Sanctum → Bridge, pit, actual guard attack and full-health revival at the lit beacon |
 | [test_placement.gd](tests/test_placement.gd) | Translated effects, travel lock, transient resets, HUD and revival |

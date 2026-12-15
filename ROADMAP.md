@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). Work stops before M3.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.1 is complete. Next: M3.2, safe file storage.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -56,15 +56,17 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 
 **Intentional shortcuts.** The original guard bypass and running pit jump remain available immediately. After the crest, a timed double jump from below either end can skip the first light step. See [traversal measurements](ARCHITECTURE.md#traversal-measurements-for-room-design).
 
-**Stopping point.** All progression belongs to the current Game. R and quitting start the next run from scratch. No M3 save files or menus have been added.
+**M2 handoff.** All progression belongs to the current Game. R and quitting start the next run from scratch. M3.1 does not change that behavior.
 
 ## M3 — resume safely after quitting
 
-Depends on M2 defining durable state. Start with one versioned save in `user://`.
+Target: one versioned save in `user://`. Only the in-memory format is complete.
 
-- Store checkpoint room/entry IDs, permanent unlocks, collected item IDs, shortcut and unique encounter flags, and visited rooms. Keep live nodes, scene paths, timers, particles, transient enemies and raw world positions out of the save.
-- Choose save moments explicitly. Start with checkpoint activation and permanent rewards. Write a temporary file, validate it and retain a last-known-good copy before replacing the active save. Handle failed writes visibly.
-- Add New Game and Continue. Validate IDs against the room catalog, define safe fallback placement, and preserve unsupported or damaged files for recovery. Use a migration test whenever the schema changes.
+- [x] **M3.1 — Data model.** [SaveData v1](save/save_data.gd) round-trips the checkpoint IDs, collected items, abilities, shortcuts, visited rooms and unique encounter flags through JSON. Only committed rooms count. [Tests](tests/test_save_data.gd) cover duplicate IDs, malformed data, unsupported versions and independent restoration. Clean import, 16 suites and three 300-frame scene checks passed. Keep live nodes, paths, timers, particles, transient enemies and positions out of saves.
+- [ ] **M3.2 — Safe file storage.** Write a temporary file, read it back and validate before replacing the active save. Retain a last-known-good copy, preserve damaged or unsupported files and surface write failures to callers. Test with isolated paths. Add migration tests whenever the schema changes.
+- [ ] **M3.3 — Gameplay integration.** Save on checkpoint activation and permanent rewards, including shortcuts and new visits. Report failures visibly. Validate IDs against the room catalog, restore before room setup and provide safe fallback placement.
+- [ ] **M3.4 — New Game and Continue.** Prevent accidental loss of existing saves, including on restart. Keep the standalone levels usable.
+- [ ] **M3.5 — Acceptance.** Run the baseline and the quit/relaunch and recovery tests below.
 
 **Exit test.** Quit and relaunch after the M2 route. Continue at the correct checkpoint with the same unlock and shortcut. Test missing, truncated, older and newer saves, removed markers and failed writes. Recover without trapping the player or silently erasing valid progress.
 
@@ -94,4 +96,4 @@ Start wider production after the region survives a full playthrough.
 
 ## Working agreement
 
-Update [PROGRESS.md](PROGRESS.md) before and after major tasks. Run the [baseline checks](ARCHITECTURE.md#verification-baseline) plus the milestone's acceptance tests. Save a scoped Git checkpoint for each verified feature. Keep unrelated changes out. Revisit the roadmap after each playable milestone, using observed failures and playtest feedback to set priorities.
+Update [PROGRESS.md](PROGRESS.md) before major tasks and all four [handoff documents](AGENTS.md#step-handoff) after each completed step. Run the [baseline checks](ARCHITECTURE.md#verification-baseline) plus the milestone's acceptance tests. Save a scoped Git checkpoint for each verified feature. Keep unrelated changes out. Revisit the roadmap after each playable milestone, using observed failures and playtest feedback to set priorities.

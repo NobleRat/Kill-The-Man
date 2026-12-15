@@ -94,10 +94,12 @@ func run() -> void:
 		await physics_frame
 	Input.action_release("move_right")
 	check(game.player.position.x > 250, "Player can leave a broken door")
+	check(game.progress.visited_rooms == {&"bridge": true}, "Only the starting room counts before a successful transfer")
 	check(game.travel(&"sanctum", &"West"), "A valid retry must work")
 	for tick in 5:
 		await physics_frame
 	check(game.current_id == &"sanctum" and not game.transitioning, "Retry must finish")
+	check(game.progress.visited_rooms == {&"bridge": true, &"sanctum": true}, "Commit adds the destination to visited rooms")
 	game.free()
 	print("ROOM VALIDATION TESTS: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")
 	quit(failures)

@@ -185,6 +185,7 @@ func _finish(entry_id: StringName) -> void:
 		return
 	player.set_travel_locked(false)
 	transitioning = false
+	progress.visited_rooms[current_id] = true
 	room_changed.emit(current_id, entry_id)
 
 

@@ -29,11 +29,13 @@
 
 - Verified direct double-jump access to the unlocked high span from x = 464 and 1910. A 50-round-trip shortcut probe retained one player, one active room and 80 nodes at each Bridge return. Updated [ARCHITECTURE.md](ARCHITECTURE.md) with the run state, editor instructions and checks, and [ROADMAP.md](ROADMAP.md) with M2 acceptance and replay steps.
 
+- M3.1 from clean `3554291`: added [v1 snapshots](save/save_data.gd) and visited-room and unique encounter sets. Successful arrivals count as visits; rejected previews do not. The new [save data suite](tests/test_save_data.gd) verifies JSON round trips, independent state, duplicate IDs, malformed records and unsupported versions. Failed parses leave the previous result intact. Clean Godot 4.7.2 import, all 16 suites at fixed 60 fps and 300 headless frames in each of Game, TestLevel and TileLevel passed without errors or warnings.
+
 ## Current work
-- M2 complete. F5 starts the Bridge with the west gate locked. The key is past the Sanctum beacon. Return to the gate for the shortcut and Lightstep. Stopped before M3.
+- M3.1 complete. F5 still starts on the Bridge. Next: M3.2 file storage. No player save files are read or written yet.
 
 ## Known bugs
-- No outstanding reproduced bugs from the review, M1 or M2 checks. Checkpoint and unlocks are in memory only. R and quitting clear the run.
+- No outstanding reproduced bugs in the tested scope. Checkpoint and unlocks are in memory only. R and quitting clear the run.
 
 ## Remaining objectives
-- M3 and later milestones remain pending. No save, load or Continue implementation has started. See [ROADMAP.md](ROADMAP.md).
+- M3.2: validate temporary writes, retain a known-good backup, protect unsupported files and test recovery and failed writes using isolated storage. Then integrate autosaving, catalog validation, safe placement, menus and a full quit/relaunch test. See [ROADMAP.md](ROADMAP.md).

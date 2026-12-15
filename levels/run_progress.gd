@@ -4,6 +4,8 @@ extends RefCounted
 var collected_ids: Dictionary[StringName, bool] = {}
 var unlocked_abilities: Dictionary[StringName, bool] = {}
 var opened_shortcuts: Dictionary[StringName, bool] = {}
+var visited_rooms: Dictionary[StringName, bool] = {}
+var defeated_encounters: Dictionary[StringName, bool] = {}
 
 
 func collect(item_id: StringName, ability_id: StringName = &"") -> bool:

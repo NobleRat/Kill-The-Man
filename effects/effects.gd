@@ -32,6 +32,11 @@ func shake(strength: float) -> void:
 	_shake_strength = maxf(_shake_strength, strength)
 
 
+func clear_shake() -> void:
+	_shake_strength = 0.0
+	_update_shake(0.0)
+
+
 func _process(delta: float) -> void:
 	# შეჩერებისას delta-ც მცირდება, შერყევას კი ნამდვილი დრო სჭირდება.
 	var real_delta := delta / maxf(Engine.time_scale, 0.001)

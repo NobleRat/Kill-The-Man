@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/rooms/checkpoint.gd" id="1_checkpoint"]
+
+[sub_resource type="RectangleShape2D" id="CheckpointShape"]
+size = Vector2(104, 144)
+
+[node name="Checkpoint" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_checkpoint")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -72)
+shape = SubResource("CheckpointShape")

@@ -15,8 +15,10 @@
 
 - M1 travel stage. `levels/game.tscn` owns one player and a room catalog. Bridge and Sanctum use editable tile layers, entry markers and bidirectional doors. A separate physics world checks clearance, floor, triggers and bounds before replacement. All ten suites and three scene smoke tests passed, including ten round trips, three viewport shapes, projectile cleanup and invalid destinations.
 
+- M1 recovery stage. F5 now starts the connected route. The Sanctum beacon stores an in-memory death return. Pits keep room state, lethal hits rebuild the checkpoint room and R starts over. All twelve suites and all three headless scene checks passed. The 1152 × 648 rendered playthrough confirmed the bypass, pit, doors, beacon and lethal guard encounter.
+
 ## Current work
-- Add checkpoint activation, death and restart handling, then verify and document the full M1 route. No M2 work.
+- Improve floor and room readability from the rendered checks, verify the final M1 route and update the handoff. No M2 work.
 
 ## Known bugs
 - No outstanding reproduced bugs from the initial review.

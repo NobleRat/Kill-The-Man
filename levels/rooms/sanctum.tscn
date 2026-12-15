@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://levels/background.tscn" id="2_background"]
 [ext_resource type="TileSet" path="res://world/tiles/grey_tiles.tres" id="3_tiles"]
 [ext_resource type="PackedScene" path="res://levels/rooms/door.tscn" id="4_door"]
+[ext_resource type="PackedScene" path="res://levels/rooms/checkpoint.tscn" id="5_checkpoint"]
 
 [node name="Sanctum" type="Node2D"]
 script = ExtResource("1_room")
@@ -20,6 +21,13 @@ tile_set = ExtResource("3_tiles")
 
 [node name="West" type="Marker2D" parent="Entries"]
 position = Vector2(272, 480)
+
+[node name="Beacon" type="Marker2D" parent="Entries"]
+position = Vector2(1200, 416)
+
+[node name="Checkpoint" parent="." instance=ExtResource("5_checkpoint")]
+position = Vector2(1200, 416)
+entry_id = &"Beacon"
 
 [node name="WestDoor" parent="." instance=ExtResource("4_door")]
 position = Vector2(96, 480)

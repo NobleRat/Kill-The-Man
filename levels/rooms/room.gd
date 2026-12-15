@@ -3,6 +3,7 @@ extends Node2D
 const Player := preload("res://player/player.gd")
 const Enemy := preload("res://enemies/enemy.gd")
 const Door := preload("res://levels/rooms/door.gd")
+const Checkpoint := preload("res://levels/rooms/checkpoint.gd")
 
 ## Room scenes use the same origin as the game. Bounds are in world pixels.
 @export var camera_bounds := Rect2i(0, -544, 2496, 1280)
@@ -10,6 +11,7 @@ const Door := preload("res://levels/rooms/door.gd")
 @export var fall_y := 704
 
 var doors: Array[Area2D] = []
+var checkpoints: Array[Checkpoint] = []
 
 
 func entry(id: StringName) -> Marker2D:
@@ -32,12 +34,26 @@ func prepare(id: StringName) -> String:
 			return "Room must not supply its own player or camera"
 		if node is Door:
 			doors.append(node)
+		if node is Checkpoint:
+			if not entry(node.entry_id):
+				return "Checkpoint '%s' needs an entry marker" % node.name
+			checkpoints.append(node)
 		if node is Enemy:
 			node.fall_limit = float(fall_y)
 	return ""
 
 
 # Called in the isolated preview world once physics has registered the room.
+func validate_spawns(id: StringName, collider: CollisionShape2D) -> String:
+	var error := spawn_error(entry(id), collider)
+	for checkpoint in checkpoints:
+		if not error.is_empty():
+			break
+		if checkpoint.entry_id != id:
+			error = spawn_error(entry(checkpoint.entry_id), collider)
+	return error
+
+
 func spawn_error(marker: Marker2D, collider: CollisionShape2D) -> String:
 	var feet := marker.global_position
 	var size := (collider.shape as RectangleShape2D).size

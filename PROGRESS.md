@@ -34,11 +34,13 @@
 - M3.2 from clean `fbc97d6`. [SaveManager](save/save_manager.gd) and [storage tests](tests/test_save_storage.gd) cover staged verification, backup recovery, protected files and reported failures. Baseline 16/16 and final candidate 17/17 suites passed on clean Godot 4.7.2 imports at fixed 60 fps, with three 300-frame scene checks each. Two separate headless processes wrote and reopened a Sanctum beacon snapshot with the key, shortcut, Lightstep and both visited rooms in isolated storage.
 - Fixed the first-write issue caught in review: an unverified checkpoint can no longer load or become the backup when archiving fails. The regression failed before the fix and passed after it. Independent re-review passed.
 
+- M3.3 gameplay integration from clean `16e1757` passed independent review. Game now autosaves progress, checks catalog IDs and restores safe checkpoints. The isolated baseline passed 17 suites and three scene checks; the candidate passed 18 suites and four 300-frame scenes. Autosave also passed at 30, 120 and 144 fps. Two Forward Plus processes shared a private slot; the second resumed the Sanctum beacon, restored the unlocked Bridge and entered practice with R.
+
 ## Current work
-- M3.2 complete. The storage service is tested independently. Game does not call it yet; R and quitting still clear the live run.
+- M3.3 implementation verified. The protected `AGENTS.md` approval timed out again; its update and the checkpoint remain pending. Preserve the staged M3.3 baseline separately from subsequent work. R starts practice without touching the saved run.
 
 ## Known bugs
 - No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
-- M3.3: isolate gameplay tests before enabling autosave, connect permanent changes to storage, surface failures, validate saved IDs and restore at a safe checkpoint. Menus and the full quit/relaunch acceptance run follow in M3.4 and M3.5. See [ROADMAP.md](ROADMAP.md).
+- Add New Game and Continue in M3.4. The full menu-driven quit/relaunch acceptance run follows in M3.5. See [ROADMAP.md](ROADMAP.md).

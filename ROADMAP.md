@@ -1,10 +1,10 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.2 is complete. Next: M3.3, gameplay integration.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.3 is complete. Next: M3.4, New Game and Continue.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
-**F5 starts [Game](levels/game.tscn).** The Bridge and Sanctum have independent tile maps, bounds, exits and named entrances. The game keeps a single player, camera and HUD across both rooms. All existing moves remain available.
+**Run [Game](levels/game.tscn) directly for a fresh practice route.** The Bridge and Sanctum have independent tile maps, bounds, exits and named entrances. The game keeps a single player, camera and HUD across both rooms. All existing moves remain available.
 
 ```text
 Bridge                                      Sanctum
@@ -48,7 +48,7 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 
 ### Repeat the backtracking playtest
 
-1. Start with F5. Walk left into the gate to read the hint. Follow the original route right to the Sanctum and light the beacon.
+1. Run `levels/game.tscn` directly for practice. Walk left into the gate to read the hint. Follow the original route right to the Sanctum and light the beacon.
 2. Walk farther right to take the Sun Key. Check that the arch there still directs you to the Bridge. Jump back onto the dais, leave through the west arch and retrace the Bridge to its west end.
 3. Walk through the gate to take the Lightstep Crest. Keep going left through the newly opened arch. Walk right through its partner to return to the Bridge start.
 4. Jump right onto the first glowing step, then onto the high path. Run above the guard and gap. Cross back in the other direction or take the original east door. On the lower route, fall into the pit and then let the guard exhaust your HP.
@@ -56,15 +56,15 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 
 **Intentional shortcuts.** The original guard bypass and running pit jump remain available immediately. After the crest, a timed double jump from below either end can skip the first light step. See [traversal measurements](ARCHITECTURE.md#traversal-measurements-for-room-design).
 
-**M2 handoff.** All progression belongs to the current Game. R and quitting start the next run from scratch. M3.1 does not change that behavior.
+**M2 handoff.** Original transient behavior remains available in practice. Normal F5 launch uses the persistent route as of M3.3.
 
 ## M3 — resume safely after quitting
 
-Target: one versioned save in `user://`. The [file service](save/save_manager.gd) is independent of Game. Saving during play and resuming from a menu are separate steps.
+Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to the [file service](save/save_manager.gd). Saving during play and resuming from a menu are separate steps.
 
 - [x] **M3.1 — Data model.** [SaveData v1](save/save_data.gd) round-trips the checkpoint IDs, collected items, abilities, shortcuts, visited rooms and unique encounter flags through JSON. Only committed rooms count. [Tests](tests/test_save_data.gd) cover duplicate IDs, malformed data, unsupported versions and independent restoration. Clean import, 16 suites and three 300-frame scene checks passed. Keep live nodes, paths, timers, particles, transient enemies and positions out of saves.
 - [x] **M3.2 — Safe file storage.** Verified staged bytes and schema before rotation, last-known-good recovery, preservation of damaged and unsupported files, and error returns. [Isolated tests](tests/test_save_storage.gd) include failed quarantine and retry. Two Godot processes wrote and reopened the same snapshot. All 17 suites and three scene checks passed. Add migration tests whenever the schema changes.
-- [ ] **M3.3 — Gameplay integration.** Save on checkpoint activation and permanent rewards, including shortcuts and new visits. Report failures visibly. Validate IDs against the room catalog, restore before room setup and provide safe fallback placement.
+- [x] **M3.3 — Gameplay integration.** Autosave on new visits, checkpoints, rewards and shortcuts. Resume with catalog checks, safe fallback, visible errors and retry. R starts unsaved practice. [Gameplay tests](tests/test_autosave.gd) passed at 30, 60, 120 and 144 fps. Two graphical processes verified persistence using a private slot. Independent review passed.
 - [ ] **M3.4 — New Game and Continue.** Prevent accidental loss of existing saves, including on restart. Keep the standalone levels usable.
 - [ ] **M3.5 — Acceptance.** Run the baseline and the quit/relaunch and recovery tests below.
 

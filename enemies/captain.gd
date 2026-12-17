@@ -45,11 +45,13 @@ func _on_damage(hp: int) -> void:
 		empowered = true
 		state = State.ENRAGE
 		remaining = 0.8
+		Effects.cues.play(&"Ignition")
 	queue_redraw()
 
 
 func _cast() -> void:
 	state = State.CAST
+	Effects.cues.play(&"Spell")
 	remaining = stats.cast_time
 	cast_next = false
 
@@ -73,6 +75,7 @@ func _physics_process(delta: float) -> void:
 			elif absf(offset.x) <= 120:
 				swing.position.x = facing * 82
 				state = State.WINDUP
+				Effects.cues.play(&"Steel")
 				remaining = stats.windup * (0.75 if empowered else 1.0)
 			else:
 				velocity.x = facing * stats.speed

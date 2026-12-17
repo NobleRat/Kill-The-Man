@@ -50,13 +50,15 @@
 
 - M4.5 tree `5b2eb478f10f0107f1f2497c304e387330e42c4d` passed independent review. Captain Vesper guards the Watchyard east of Market. The two-phase fight, death and retry, permanent defeat, ordinary patrol respawn, v1 reload and failed-save retry passed in private slots. Clean import: 24 suites and five 300-frame scene checks passed. The captain suite passed at 30, 60, 120 and 144 fps and in Forward Plus at 1152 × 648. A separate input-only run won with 50 HP.
 
+- M4.6 tree `3fde207f0d97e278efdd4e3fac6e3359fd54b9a4` passed independent review. Added seven audio cues with on-screen equivalents. Tested muted rewards, beacon retries, exits, interrupts, two phase-two cleave/fire cycles with evasion and one victory event. Fixed stale exit hints and audio shutdown warnings. Clean import: 25 suites and five 300-frame scenes passed. The cue suite passed at 30, 60, 120 and 144 fps and under Forward Plus at 1152 × 648. WASAPI Master capture confirmed all seven sounds at 48 kHz.
+
 ## Current work
-- Git is checkpointed through `c64a1e2` (M4.3), including M3.3 at `c40bd79`. M4.4 and M4.5 remain in the working tree, including new scenes, combat components, stats, tests and UID files. The previous `AGENTS.md` approval timed out, so the four-file handoff and checkpoints remain pending.
+- Checkpoint `9d45d2c` includes M4.4 and M4.5. M4.6 remains in the working tree pending approval for the protected `AGENTS.md` handoff before checkpointing.
 
 ## Known bugs
 - No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
 - Prioritize horizontal settlement routes. Keep climbs and rooftops optional and preserve ground-level return paths.
-- Next: M4.6 visual and audio cues for threats, rewards, exits and checkpoint activation. Keep cues readable with sound muted.
-- Optional combat coverage: exercise repeated phase-two cleave/fire cycles and evade a cleave.
+- Next: M4.7 first-time player route playtest. Observe gate discovery, reward, backtracking, encounter, quit and resume. A scripted route does not replace an unfamiliar player.
+- Optional regression coverage: repeat WINDUP without changing state and kill a guard during WINDUP to verify the sound does not repeat and the warning clears.

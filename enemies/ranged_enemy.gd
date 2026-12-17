@@ -145,6 +145,7 @@ func take_hit(damage: int, direction: Vector2, knockback := 1.0) -> void:
 func _set_state(state: State) -> void:
 	_state = state
 	_state_time = 0.0
+	_warn(state == State.WINDUP, &"Spell")
 
 
 func _process(_delta: float) -> void:

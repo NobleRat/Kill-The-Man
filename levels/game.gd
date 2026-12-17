@@ -4,6 +4,7 @@ signal room_changed(room_id: StringName, entry_id: StringName)
 signal transition_failed(reason: String)
 signal checkpoint_activated(room_id: StringName, entry_id: StringName)
 
+const Pulse := preload("res://effects/cue_pulse.gd")
 const SaveManager := preload("res://save/save_manager.gd")
 const SaveData := preload("res://save/save_data.gd")
 const Room := preload("res://levels/rooms/room.gd")
@@ -143,8 +144,14 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 		_fail("%s: %s" % [room_id, error])
 		return
 
+	var entering := current_room != null and not revive
 	if current_room:
 		current_room.free()
+		if _notice_tween:
+			_notice_tween.kill()
+		_notice.modulate.a = 0.0
+	if $Feedback.has_node("Arrival"):
+		$Feedback/Arrival.free()
 	current_room = room
 	current_id = room_id
 	current_entry = entry_id
@@ -170,7 +177,7 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 	# The first overlap batch can refer to the player's old position.
 	# Keep input and interactions locked until that batch has passed.
 	await get_tree().physics_frame
-	_finish(entry_id)
+	_finish(entry_id, entering)
 
 
 func _can_interact(body: Node2D) -> bool:
@@ -181,6 +188,7 @@ func _on_door(body: Node2D, door: Room.Door) -> void:
 	if not _can_interact(body):
 		return
 	if door.locked:
+		Effects.cues.play(&"Sealed")
 		_show_notice("SHORTCUT SEALED", door.locked_hint)
 		return
 	travel(door.destination_room, door.destination_entry)
@@ -189,6 +197,7 @@ func _on_door(body: Node2D, door: Room.Door) -> void:
 func _on_pickup(body: Node2D, pickup: Room.Pickup) -> void:
 	if not _can_interact(body) or not progress.collect(pickup.item_id, pickup.ability_id):
 		return
+	_reward_cue()
 	if pickup.ability_id.is_empty():
 		_show_notice(String(pickup.item_id).capitalize().to_upper() + " FOUND", pickup.hint)
 	else:
@@ -201,11 +210,18 @@ func _on_gate(body: Node2D, gate: Room.Gate) -> void:
 	if not _can_interact(body) or gate.opened:
 		return
 	if not progress.open_shortcut(gate.shortcut_id, gate.required_item):
+		Effects.cues.play(&"Sealed")
 		_show_notice(String(gate.required_item).capitalize().to_upper() + " NEEDED", gate.locked_hint)
 		return
 	current_room.apply_progress(progress)
+	_reward_cue()
 	_show_notice("SHORTCUT OPEN", "The arches now connect both ways.")
 	_autosave()
+
+
+func _reward_cue() -> void:
+	Effects.cues.play(&"Reward")
+	Pulse.burst(current_room, player.global_position + Vector2.UP * 78, true)
 
 
 func _show_notice(title: String, hint: String) -> void:
@@ -230,6 +246,8 @@ func _on_checkpoint(body: Node2D, checkpoint: Room.Checkpoint) -> void:
 	checkpoint_entry = checkpoint.entry_id
 	_refresh_checkpoints()
 	_autosave()
+	Effects.cues.play(&"Beacon")
+	Pulse.burst(current_room, checkpoint.global_position + Vector2.UP * 126)
 	checkpoint_activated.emit(current_id, checkpoint_entry)
 
 
@@ -238,7 +256,29 @@ func _refresh_checkpoints() -> void:
 		checkpoint.active = current_id == checkpoint_room and checkpoint.entry_id == checkpoint_entry
 
 
-func _finish(entry_id: StringName) -> void:
+func _arrival_cue() -> void:
+	Effects.cues.play(&"Arrival")
+	var banner := Label.new()
+	banner.name = "Arrival"
+	banner.text = String(current_id).capitalize().to_upper()
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_theme_stylebox_override("normal", _notice.get_theme_stylebox("normal"))
+	banner.add_theme_color_override("font_color", Color("ffdf9e"))
+	$Feedback.add_child(banner)
+	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	banner.offset_left = -95
+	banner.offset_right = 95
+	banner.offset_top = 20
+	banner.offset_bottom = 54
+	var fade := banner.create_tween()
+	fade.tween_interval(1.15)
+	fade.tween_property(banner, "modulate:a", 0.0, 0.35)
+	fade.tween_callback(banner.queue_free)
+
+
+func _finish(entry_id: StringName, entering: bool) -> void:
 	if not is_inside_tree():
 		return
 	player.set_travel_locked(false)
@@ -251,6 +291,8 @@ func _finish(entry_id: StringName) -> void:
 		if _startup != Startup.RESTORING:
 			_autosave()
 	_startup = Startup.READY
+	if entering:
+		_arrival_cue()
 	room_changed.emit(current_id, entry_id)
 
 
@@ -259,6 +301,7 @@ func _on_victory() -> void:
 		return
 	progress.defeated_encounters[Room.Watchyard.ID] = true
 	_autosave()
+	_reward_cue()
 	_show_notice("CAPTAIN VESPER DEFEATED", "The watch fires have changed hands.")
 
 

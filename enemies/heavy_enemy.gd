@@ -188,6 +188,7 @@ func _react_to_hit(direction: Vector2, knockback: float) -> void:
 func _set_state(state: State) -> void:
 	_state = state
 	_state_time = 0.0
+	_warn(state == State.WINDUP)
 
 
 func _process(delta: float) -> void:

@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.5 passed review. Next: M4.6 visual and audio cues.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.6 passed review. Next: M4.7 first-time player playtest.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -79,8 +79,8 @@ Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to
 - [x] **M4.3 — Terrain and combat regression tests.** Documented [terrain rules](ARCHITECTURE.md#terrain-and-combat-rules-for-room-design). [Wall](tests/test_attack_walls.gd) and [combat](tests/test_combat.gd) tests cover thin walls, one-way platforms, elevation, interrupts, protection, heavy resistance and projectile cleanup. All 22 suites, five scene checks and independent review passed. No balance or timing changes.
 - [x] **M4.4 — Village street.** [Village](levels/rooms/village.tscn) connects to the Sanctum with a marked E arch. [Route tests](tests/test_village.gd) cover the road in both directions, optional shop roof, Market checkpoint reload and map without entering the Belfry. All 23 suites, five scene checks and independent review passed.
 - [x] **M4.5 — Unique encounter.** [Captain Vesper](enemies/captain.gd) guards the Watchyard east of Market. [Encounter tests](tests/test_captain.gd) cover both phases, retry, revisit, saved victory (`captain_vesper`) and the returning street guard. All 24 suites, five scene checks and independent review passed.
-- [ ] **M4.6 — Visual and audio cues.** Make threats, rewards, exits and checkpoint activation easy to recognize with or without sound.
-- Playtest the route with someone unfamiliar with it. Watch where they lose orientation or miss the reason to return.
+- [x] **M4.6 — Visual and audio cues.** [Seven motifs](effects/cues.gd) accompany attack warnings, rewards, blocked exits, arrivals and beacon activation. [Cue tests](tests/test_cues.gd) cover muted play, timing and duplicate suppression. All 25 suites, five scene checks and independent review passed.
+- [ ] **M4.7 — First-time player playtest.** Playtest the route with someone unfamiliar with it. Watch where they lose orientation or miss the reason to return.
 
 **Exit test.** A player can discover the gate, find the reward, navigate back using the map, finish the encounter, quit and resume without repeating a permanent reward or getting locked in.
 

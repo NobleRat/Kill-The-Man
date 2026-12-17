@@ -48,6 +48,7 @@ const DEATH_BURST := preload("res://effects/death_burst.tscn")
 ## ამ სიღრმეზე ჩავარდნისას (მაგ. ორმოში გადაგდებული) მტერი ქრება.
 @export var fall_limit := 1300.0
 
+var warning := false
 var _health := 0
 ## 1 = მარჯვნივ მიდის, -1 = მარცხნივ.
 var _direction := 1.0
@@ -166,7 +167,29 @@ func _react_to_hit(direction: Vector2, knockback: float) -> void:
 		_visual.scale.x = _direction
 
 
+func _warn(active: bool, sound: StringName = &"Steel") -> void:
+	if warning == active:
+		return
+	warning = active
+	queue_redraw()
+	if active and get_viewport() == get_tree().root:
+		Effects.cues.play(sound)
+
+
+func _draw() -> void:
+	if not warning:
+		return
+	var tip := _health_bar.position + Vector2.UP * 12
+	var triangle := PackedVector2Array([tip, tip + Vector2(-16, -30), tip + Vector2(16, -30)])
+	draw_colored_polygon(triangle, Color("261321"))
+	triangle.append(tip)
+	draw_polyline(triangle, Color("ff844f"), 2.5, true)
+	draw_line(tip + Vector2.UP * 24, tip + Vector2.UP * 14, Color.WHITE, 3)
+	draw_circle(tip + Vector2.UP * 9, 1.8, Color.WHITE)
+
+
 func _die() -> void:
+	_warn(false)
 	Effects.hitstop(death_hitstop)
 	Effects.shake(death_shake)
 	_health_bar.visible = false

@@ -10,6 +10,7 @@ const HITSTOP_TIME_SCALE := 0.05
 ## რამდენად სწრაფად წყნარდება კამერის შერყევა.
 const SHAKE_FADE := 14.0
 
+var cues := preload("res://effects/cues.gd").new()
 var _in_hitstop := false
 var _hitstop_end_msec := 0
 var _shake_strength := 0.0
@@ -18,6 +19,8 @@ var _shake_strength := 0.0
 func _ready() -> void:
 	# პაუზის დროსაც იმუშაოს.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	cues.name = "Cues"
+	add_child(cues)
 
 
 ## თამაშს `duration` წამით თითქმის აჩერებს — დარტყმა „მძიმედ“ იგრძნობა.

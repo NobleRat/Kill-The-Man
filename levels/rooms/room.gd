@@ -1,6 +1,7 @@
 extends Node2D
 
 const Player := preload("res://player/player.gd")
+const Watchyard := preload("res://levels/rooms/watchyard.gd")
 const Enemy := preload("res://enemies/enemy.gd")
 const Door := preload("res://levels/rooms/door.gd")
 const Checkpoint := preload("res://levels/rooms/checkpoint.gd")
@@ -14,6 +15,7 @@ const RunProgress := preload("res://levels/run_progress.gd")
 ## Feet below this line return to the local marker. Enemies are removed.
 @export var fall_y := 704
 
+var watchyard: Watchyard
 var doors: Array[Door] = []
 var checkpoints: Array[Checkpoint] = []
 var gates: Array[Gate] = []
@@ -39,6 +41,10 @@ func prepare(id: StringName) -> String:
 	for node in find_children("*", "", true, false):
 		if node is Player or node is Camera2D or node.is_in_group("player"):
 			return "Room must not supply its own player or camera"
+		if node is Watchyard:
+			if watchyard or not node.valid_captain():
+				return "Expected one watchyard with a captain"
+			watchyard = node
 		if node is Door:
 			doors.append(node)
 		if node is Gate:
@@ -66,6 +72,8 @@ func prepare(id: StringName) -> String:
 
 
 func apply_progress(progress: RunProgress) -> void:
+	if watchyard and not watchyard.cleared and progress.defeated_encounters.has(Watchyard.ID):
+		watchyard.restore_victory()
 	for pickup in pickups.duplicate():
 		if progress.collected_ids.has(pickup.item_id):
 			pickups.erase(pickup)

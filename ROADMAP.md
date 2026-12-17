@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.3 passed review. Next: M4.4 village street and market square.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.5 passed review. Next: M4.6 visual and audio cues.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -77,8 +77,9 @@ Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to
 - [x] **M4.1 — Discovery map and pause.** M or Esc pauses the two-room route. The [map](ui/region_map.gd) displays committed visits, current room, active checkpoint and locked or open paths. [Tests](tests/test_map.gd) cover input isolation and persisted progress. All 20 suites, five scene checks and independent review passed.
 - [x] **M4.2 — Vertical branch.** [Belfry](levels/rooms/belfry.tscn) adds the Great Bell, Crown checkpoint and a drop to the return arch. [Route tests](tests/test_belfry.gd) verify the climb, three-room map, backtracking, prior saves and revival. All 21 suites, five scene checks and independent review passed.
 - [x] **M4.3 — Terrain and combat regression tests.** Documented [terrain rules](ARCHITECTURE.md#terrain-and-combat-rules-for-room-design). [Wall](tests/test_attack_walls.gd) and [combat](tests/test_combat.gd) tests cover thin walls, one-way platforms, elevation, interrupts, protection, heavy resistance and projectile cleanup. All 22 suites, five scene checks and independent review passed. No balance or timing changes.
-- [ ] **M4.4 — Village street.** Extend the region along a road into a market square. Keep a clear street-level route in both directions. Try a short rooftop bypass that rejoins the road before the next gate. Verify map readability and backtracking without entering the Belfry.
-- Give a unique encounter a stable defeat ID. Check entry, failure, retry and revisit. Add readable visual and audio cues for threats, rewards, exits and checkpoint activation.
+- [x] **M4.4 — Village street.** [Village](levels/rooms/village.tscn) connects to the Sanctum with a marked E arch. [Route tests](tests/test_village.gd) cover the road in both directions, optional shop roof, Market checkpoint reload and map without entering the Belfry. All 23 suites, five scene checks and independent review passed.
+- [x] **M4.5 — Unique encounter.** [Captain Vesper](enemies/captain.gd) guards the Watchyard east of Market. [Encounter tests](tests/test_captain.gd) cover both phases, retry, revisit, saved victory (`captain_vesper`) and the returning street guard. All 24 suites, five scene checks and independent review passed.
+- [ ] **M4.6 — Visual and audio cues.** Make threats, rewards, exits and checkpoint activation easy to recognize with or without sound.
 - Playtest the route with someone unfamiliar with it. Watch where they lose orientation or miss the reason to return.
 
 **Exit test.** A player can discover the gate, find the reward, navigate back using the map, finish the encounter, quit and resume without repeating a permanent reward or getting locked in.

@@ -92,4 +92,14 @@ destination_entry = &"Start"
 shortcut_id = &"sun_passage"
 locked_hint = "Unlock the west gate on the Bridge."
 
+[node name="Street" type="Marker2D" parent="Entries"]
+position = Vector2(656, 480)
+
+[node name="VillageDoor" parent="." instance=ExtResource("4_door")]
+position = Vector2(784, 480)
+destination_room = &"village"
+destination_entry = &"West"
+manual = true
+sign = "VILLAGE"
+
 [editable path="Background"]

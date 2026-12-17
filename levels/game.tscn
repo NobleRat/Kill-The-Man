@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://levels/rooms/sanctum.tscn" id="4_sanctum"]
 [ext_resource type="Script" path="res://ui/region_map.gd" id="5_chart"]
 [ext_resource type="PackedScene" path="res://levels/rooms/belfry.tscn" id="6_belfry"]
+[ext_resource type="PackedScene" path="res://levels/rooms/village.tscn" id="7_village"]
 
 [sub_resource type="StyleBoxFlat" id="NoticePanel"]
 bg_color = Color(0.066, 0.045, 0.09, 0.92)
@@ -18,7 +19,8 @@ script = ExtResource("1_game")
 rooms = Dictionary[StringName, PackedScene]({
 &"bridge": ExtResource("3_bridge"),
 &"sanctum": ExtResource("4_sanctum"),
-&"belfry": ExtResource("6_belfry")
+&"belfry": ExtResource("6_belfry"),
+&"village": ExtResource("7_village")
 })
 
 [node name="Rooms" type="Node2D" parent="."]

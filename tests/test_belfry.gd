@@ -111,7 +111,7 @@ func enter_tower() -> void:
 	toggle.pressed = true
 	root.push_input(toggle)
 	check(paused and chart.here == &"belfry" and chart.checkpoint_label == "Belfry  /  Crown", "Summit map after Continue")
-	check(chart.routes.size() == 3 and chart.routes.any(func(path): return path.from_id == &"sanctum" and path.to_id == &"belfry"), "Tower has one revealed link to Sanctum")
+	check(chart.routes.size() == 4 and chart.routes.any(func(path): return path.from_id == &"sanctum" and path.to_id == &"belfry"), "Tower has one revealed link to Sanctum")
 	await capture("tower_map")
 	root.push_input(toggle)
 	await settle()

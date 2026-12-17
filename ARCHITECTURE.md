@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated through M4.3, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
+Updated through M4.5, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
 
 ## Running the game
 
@@ -9,6 +9,8 @@ Updated through M4.3, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records 
 **M or Esc** opens the region map and pauses connected gameplay. Press either again to resume. Mint marks your room, a gold beacon marks the active checkpoint, and the dashed path is sealed.
 
 **Route.** The gate on the left needs the Sun Key. Go right, jump onto the ledge over the guard, clear the gap and walk into the gold arch. In the blue Sanctum, jump onto the dais. Touch the beacon to light it and pick up the Sun Key farther right.
+
+**Village street.** On the Sanctum floor just left of the raised beacon, stand under **E • VILLAGE** and press **E**. Walk right to the Market checkpoint, or jump at the first market sign and cross the striped shop roofs over the guard. Walk left into SANCTUM to return. Neither the Sun Key nor the Belfry is required. Continue right past Market to the Watchyard. Step behind the axe when **CLEAVE** appears, then jump over the low fire when Vesper calls **FIRE / JUMP**.
 
 **Optional Belfry climb.** Walk left from the Sanctum beacon. Jump left up the two gold-edged ledges to the ASCENT arch. Climb the staggered platforms and touch the Crown checkpoint beside the Great Bell. Walk off the right edge, land at the base and go left through SANCTUM to return to the gallery. Drop right from the gallery to rejoin the original route.
 
@@ -25,8 +27,8 @@ SceneTree root
 ├── Effects                       hitstop and camera shake
 └── Game                          owns checkpoint and RunProgress
     ├── Rooms                     one committed room
-    │   └── Bridge, Sanctum or Belfry    levels/rooms/room.gd
-    │       ├── Background        shared parallax, room-specific palette
+    │   └── Bridge, Sanctum, Belfry or Village    levels/rooms/room.gd
+    │       ├── Scenery           parallax or a room-specific backdrop
     │       ├── Tiles/LedgeTrim   painted terrain and visible edges
     │       ├── Entries           named Marker2D nodes at foot level
     │       ├── Doors, checkpoints, pickups, gates and light paths
@@ -45,16 +47,17 @@ SceneTree root
 | Room ID | Valid entry IDs and feet coordinates | Exit and landmarks |
 | --- | --- | --- |
 | [`bridge`](levels/rooms/bridge.tscn) | `Start` (240, 480), `East` (2224, 480) | EastDoor → `sanctum / West`. The west shortcut → `sanctum / East`. One-way ledge over the guard, then a 160 px gap from x = 1440 to 1600. |
-| [`sanctum`](levels/rooms/sanctum.tscn) | `West` (272, 480), `Beacon` (1200, 416), `East` (1664, 480), `Gallery` (480, 160) | WestDoor → `bridge / East`. The east shortcut → `bridge / Start`. ASCENT → `belfry / Base`. The raised beacon and Sun Key are outside combat. |
+| [`sanctum`](levels/rooms/sanctum.tscn) | `West` (272, 480), `Beacon` (1200, 416), `East` (1664, 480), `Gallery` (480, 160), `Street` (656, 480) | E at VillageDoor → `village / West`. WestDoor → `bridge / East`. The east shortcut → `bridge / Start`. ASCENT → `belfry / Base`. The raised beacon and Sun Key are outside combat. |
 | [`belfry`](levels/rooms/belfry.tscn) | `Base` (384, 480), `Crown` (960, -640) | SANCTUM → `sanctum / Gallery`. Seven one-way ledges rise 1,120 px to the Crown. |
+| [`village`](levels/rooms/village.tscn) | `West` (272, 480), `Market` (2368, 480) | WestDoor → `sanctum / Street`. Guard under the shop roof, Market checkpoint in the square, Captain Vesper in the eastern Watchyard. |
 
 ### Travel and validation
 
-1. [Game.travel](levels/game.gd#L86) accepts one request at a time. A sealed door gives directions and leaves the player in place. An open door queues the transfer until the physics step finishes so a lethal hit in that step can take priority.
-2. [Room.prepare](levels/rooms/room.gd#L34) checks the scene root, entry and checkpoint references, progression IDs and sole ownership of player and camera. Game locks player input and damage. The source stays in place. [Room.apply_progress](levels/rooms/room.gd#L68) removes collected pickups and sets gate, arch and platform states before physics registration.
-3. The preview viewport isolates destination physics. [Spawn checks](levels/rooms/room.gd#L85) use the player's rectangle, room bounds, fall line, three floor rays and collision layers for obstacles, enemies, doors, gate approaches and pickups. The requested entrance and all checkpoint markers must pass. On failure the candidate is discarded, the source stays playable and `transition_failed(reason)` reports why. A bad initial entry has no safe source, so startup stays locked and reports the configuration error.
+1. [Game.travel](levels/game.gd#L92) accepts one request at a time. A sealed door gives directions and leaves the player in place. An open door queues the transfer until the physics step finishes so a lethal hit in that step can take priority.
+2. [Room.prepare](levels/rooms/room.gd#L36) checks the scene root, entry and checkpoint references, progression IDs and sole ownership of player and camera. Game locks player input and damage. The source stays in place. [Room.apply_progress](levels/rooms/room.gd#L74) removes collected pickups and the defeated captain, then sets gate, arch and platform states before physics registration.
+3. The preview viewport isolates destination physics. [Spawn checks](levels/rooms/room.gd#L93) use the player's rectangle, room bounds, fall line, three floor rays and collision layers for obstacles, enemies, doors, gate approaches and pickups. The requested entrance and all checkpoint markers must pass. On failure the candidate is discarded, the source stays playable and `transition_failed(reason)` reports why. A bad initial entry has no safe source, so startup stays locked and reports the configuration error.
 4. Game replaces the old room, binds the new triggers and sets the effect parent, fall depth, camera bounds and spawn. Interactions stay locked through the first batch of area overlaps, which can refer to the player's previous position. Then `room_changed(room_id, entry_id)` signals that control has returned. Contact with a new beacon emits `checkpoint_activated(room_id, entry_id)`.
-5. [Camera framing](levels/game.gd#L294) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
+5. [Camera framing](levels/game.gd#L312) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
 
 ### Permanent unlocks during a run
 
@@ -65,10 +68,10 @@ Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). I
 | `collected_ids` | `sun_key`, `lightstep_crest` | The living player touches the corresponding pickup in the active room. A duplicate collection returns false before granting anything. |
 | `opened_shortcuts` | `sun_passage` | Contact with WestGate at x = −16 while carrying `sun_key` removes the bars and unseals both ends. The key remains collected. The Sanctum arch alone cannot open the passage. |
 | `unlocked_abilities` | `lightstep` | Taking the crest at x = −224 gives the ability and activates the three one-way spans. The ability does not consume a jump or change dash timing. |
-| `visited_rooms` | `bridge`, `sanctum`, `belfry` | [Game._finish](levels/game.gd#L234) records each committed arrival before `room_changed`. Failed requests and previews do not count. |
-| `defeated_encounters` | None authored yet | Reserved for permanent, unique encounter defeats. Ordinary enemies do not set flags. |
+| `visited_rooms` | `bridge`, `sanctum`, `belfry`, `village` | [Game._finish](levels/game.gd#L241) records each committed arrival before `room_changed`. Failed requests and previews do not count. |
+| `defeated_encounters` | `captain_vesper` | Claims the Watchyard and removes the captain on future visits. Ordinary enemies do not set flags. |
 
-[Contact handlers](levels/game.gd#L169) accept the persistent player only while alive and outside a transition. Only committed rooms receive connections. After a successful grant the active room immediately reapplies progression. Collision changes during overlap callbacks are deferred until physics is safe. The same state is applied before validating rebuilt rooms on travel and revival. [Waymark](levels/rooms/waymark.gd) draws in-world signs and symbols. Feedback/Notice briefly shows the missing requirement, directions or reward.
+[Contact handlers](levels/game.gd#L176) accept the persistent player only while alive and outside a transition. Only committed rooms receive connections. After a successful grant the active room immediately reapplies progression. Collision changes during overlap callbacks are deferred until physics is safe. The same state is applied before validating rebuilt rooms on travel and revival. [Waymark](levels/rooms/waymark.gd) draws in-world signs and symbols. Feedback/Notice briefly shows the missing requirement, directions or reward.
 
 ### M3.1 — progression snapshots
 
@@ -91,9 +94,9 @@ Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). I
 ### M3.3 — gameplay autosave and resume
 
 - [Startup](levels/game.gd#L48) reads the slot before travel. `run.tscn` opts into the default store only with a rendering display; headless and bare Game launches are transient unless `save_store` is injected before tree entry. Only `ERR_FILE_NOT_FOUND` or an explicitly confirmed replacement starts a fresh persistent run. A failed read blocks play and offers R for practice. Backup recovery is reported without rewriting on load.
-- [Catalog validation](levels/game.gd#L328) inspects off-tree room instances, keeps known visits, rebuilds abilities from collected pickups and opens only authored gates whose keys were collected. No permanent encounters exist yet. Any mismatch in these sets allows a read-only run with compatible state, protecting the original file. This scans every catalog scene on resume; reassess when the region grows.
+- [Catalog validation](levels/game.gd#L346) inspects off-tree room instances, keeps known visits, rebuilds abilities from collected pickups and opens only authored gates whose keys were collected. The `captain_vesper` flag is recognized only if the catalog contains the Watchyard. Any mismatch in these sets allows a read-only run with compatible state, protecting the original file. This scans every catalog scene on resume; reassess when the region grows.
 - The saved destination must be the configured start or an actual checkpoint, not just a door marker. Existing room and physics checks run after applying progression. Invalid destinations retry the start once, retaining valid unlocks. If both fail, travel stops and R offers practice. Neither restoration nor fallback alone rotates the save.
-- [Autosave](levels/game.gd#L306) writes the checkpoint pair and permanent state on the first committed visit to each room, new beacon activation, pickup and shortcut opening. Revisits, previews, pit returns and normal enemy resets do not save. A write failure leaves play active and shows a separate status until a successful retry. The next permanent change or touching a lit beacon retries the latest state.
+- [Autosave](levels/game.gd#L324) writes the checkpoint pair and permanent state on the first committed visit to each room, new beacon activation, pickup, shortcut opening and first victory over Vesper. Revisits, previews, pit returns and normal enemy resets do not save. A write failure leaves play active and shows a separate status until a successful retry. The next permanent change or touching a lit beacon retries the latest state.
 
 ### M3.4 — title menu and save protection
 
@@ -118,6 +121,20 @@ The chart reads `visited_rooms` in catalog order. It scans visited scenes off-tr
 The Sanctum adds a separate `GallerySteps` TileMapLayer so the original floor is unchanged. The tower uses the same grey tiles and [ledge trim](levels/rooms/ledge_trim.gd). [GreatBell](levels/rooms/great_bell.gd) draws the fixed landmark and tower frame without adding collisions. The side lane is a safe drop. The Crown uses standard checkpoint validation and revival. Entering the tower saves discovery, not a new respawn point, until the beacon is lit. Existing v1 saves need no migration.
 
 Map/Chart's exported `layout` assigns schematic positions by catalog ID. Only committed rooms and their direct neighbors appear. Separate unnamed destinations keep distinct positions; both routes to the same neighbor share its marker. The rising connection is labeled Ascent. Give each added room a distinct map position and verify visibility before and after discovery.
+
+### M4.4 — Village street
+
+[Village](levels/rooms/village.tscn) has a continuous road at y = 480. The only raised surface is the one-way `ShopRoof` TileMapLayer from x = 672 to 1568 at y = 320. Jump near x = 604 on the approach to pass above the guard’s sight. The [market backdrop](levels/rooms/market.gd) has no collision. Only the gold-edged awning is walkable. Discovery and the Market checkpoint use the existing v1 save format.
+
+The [Sanctum arch](levels/rooms/sanctum.tscn) at (784, 480) uses `Door.manual` because the road to the Sun Key passes through it. [Game](levels/game.gd#L76) handles a fresh `interact` press only while the player overlaps a manual door. The map consumes the key while paused. Other doors still use `body_entered`. Return markers are clear of the triggers. Keep manual doors off shortcut endpoints and mark them with a destination sign.
+
+### M4.5 — Captain Vesper and the Watchyard
+
+The [Watchyard](levels/rooms/watchyard.gd) extends the Village road east to x = 4480, not into a new map room. The captain wakes when the player reaches x = 3120 and stays between x = 3200 and 4400, well away from Market. The player can retreat west at any time.
+
+[Captain Vesper](enemies/captain.gd) uses [vesper.tres](enemies/vesper.tres) for health, speed, damage and attack timing. With 12 HP he pursues, locks his facing for a 0.72 s cleave warning, strikes once for 25 damage and recovers. At 6 HP or below, ignition interrupts the current action. After 0.8 s he begins a 0.85 s fire warning. The low fire deals 30 damage and can be jumped. Phase two alternates faster cleaves and fire. Both warnings draw the actual attack rectangle.
+
+Room preparation checks the captain and stats before admitting the scene. Only a committed room activates pursuit and connects victory to [Game](levels/game.gd#L257). A death or fresh visit resets an unfinished fight. Victory changes the banners and watch fires, saves `captain_vesper` once in the v1 defeat set and preserves the active checkpoint. A failed save can be retried at Market. Restoration removes Vesper before preview physics without removing the street guard.
 
 ### Add a room in the Godot editor
 
@@ -153,6 +170,7 @@ Map/Chart's exported `layout` assigns schematic positions by catalog ID. Only co
 | `dash` | Shift | 900 px/s horizontally for a configured 160 ms, 300 ms cooldown, 150 ms buffer, 200 ms invulnerability. Can repeat in air after cooldown. Wall contact or a valid jump ends it. |
 | `attack` | J or left click | Both use cursor aim. Input can queue during a lock. Windup and active phases restrict running and dash start. Recovery allows a dash. |
 | `restart` | R | Starts fresh practice from persistent play; reloads practice and standalone levels. |
+| `interact` | E | Enter the marked Village arch in Sanctum. |
 | `map` / `pause` | M / Esc | Toggle the shared pause map in Game and Run. R is blocked while paused. |
 
 Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. [The travel lock](player/player.gd#L457) suspends both paths on Player while leaving restart available on Game.
@@ -173,7 +191,7 @@ A 150 px gap like the TestLevel pit is within a running single jump. Allow room 
 
 **Intentional shortcuts.** The original upper ledge at y = 320 bypasses the guard before either pickup. The 160 px pit still accepts a running single jump. The west wall and roof close the way to the crest even after jumping from that ledge and chaining three air dashes. Once Lightstep is active, the west step (x = 160–576) and east step (x = 1792–2272) rise 160 px from the floor. A second ordinary jump reaches the high span (x = 416–2016, y = 160). A well-timed double jump from below can skip the step. Both routes let the player run over the guard and the pit.
 
-The [high-path camera](levels/game.gd#L275) frames 384 px below the span on landing so the old route remains visible. It holds that view on descent until the normal camera catches up. Jumping upward restores the normal lead. The original scenes use their existing camera behavior.
+The [high-path camera](levels/game.gd#L293) frames 384 px below the span on landing so the old route remains visible. It holds that view on descent until the normal camera catches up. Jumping upward restores the normal lead. The original scenes use their existing camera behavior.
 
 ## Combat and presentation
 
@@ -201,7 +219,10 @@ Values below are bit masks. The four named layers are world (1), player (2), ene
 | Gate bars and light paths | 1 | 0 | Solid until opened, or one-way only while the required ability is active. |
 | Block / tile terrain | 1 | 1 / 0 | Solid surfaces and tile one-way tops |
 | Player / enemy bodies | 2 / 4 | 1 | Move against terrain. Contact alone causes no damage. |
-| Player attack area | 0 | 4 | Enemy bodies and projectile areas |
+| Player attack area | 0 | 4 | Ordinary enemy bodies, projectile areas and the captain’s hurtbox |
+| [Captain body](enemies/captain.tscn) | 0 | 1 | Terrain movement only; the sword cannot hit both body and hurtbox |
+| [Hurtbox](combat/hurtbox.gd) | 4 | 0 | Passes sword damage to [Health](combat/health.gd) |
+| [Hitbox](combat/hitbox.gd) | 0 | 2 | Checks player overlap and attack path once per impact |
 | Melee and heavy attack areas | 0 | 2 | Player body |
 | [Projectile](enemies/projectile.gd) | 4 | 3 | World and player. Can be destroyed by a player attack. |
 
@@ -229,7 +250,7 @@ On an [accepted hit](player/player.gd#L396), Player updates the HUD, flashes, ca
 | R | Effects autoload, existing disk save | [Game](levels/game.gd#L76) switches to fresh practice. [Standalone levels](levels/level.gd#L5) reload as before. |
 | Quit | Last successful autosave | Normal relaunch restores the saved checkpoint and progression, not HP, timers or exact position. Practice is discarded. |
 
-If a checkpoint link breaks, [Game](levels/game.gd#L247) reports it and retries the initial entry once. If that link is also broken it revives at the current room's previously validated entrance. Original test scenes use Player's standalone death reload.
+If a checkpoint link breaks, [Game](levels/game.gd#L265) reports it and retries the initial entry once. If that link is also broken it revives at the current room's previously validated entrance. Original test scenes use Player's standalone death reload.
 
 ### Terrain and combat rules for room design
 
@@ -248,17 +269,21 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 
 - The room catalog uses direct scene references. One room is active and at most one destination is staged. Large catalogs may eventually need measured loading budgets.
 - Validation checks the actual destination before each transfer. It does not prove that every path in an authored room is reachable. Test links and enemy reach when changing layouts.
-- The schematic uses authored positions for three rooms, not automatic graph layout. No in-game return to the title menu yet.
+- The schematic uses authored positions for four rooms, not automatic graph layout. No in-game return to the title menu yet.
 - Body reads internal player timers, Blade positioning and rotation depend on two scripts, and enemy variants share node paths. Preserve the existing physics order when editing these systems.
 
 ## Verification baseline
 
-Godot 4.7.2 imported clean M4.2 and M4.3 trees. All 21 baseline and 22 candidate suites passed at fixed 60 fps. The wall and combat suites also passed at 30, 120 and 144 fps. Projectile timeouts use simulation time because hitstop can carry over between fixtures. The menu, Run, Game and both original levels completed 300 headless frames each.
+Godot 4.7.2 imported clean M4.4 and M4.5 trees. All 23 baseline and 24 candidate suites passed at fixed 60 fps. The menu, Run, Game and both original levels completed 300 headless frames each. The captain suite also passed at 30, 120 and 144 fps and under Forward Plus at 1152 × 648. A separate input-only duel from Market ended in victory with 50 HP.
+
+In M4.3 the wall and combat suites also passed at 30, 120 and 144 fps. Projectile timeouts use simulation time because hitstop can carry over between fixtures.
 
 In M4.2, the Belfry and map suites also passed at 30, 120 and 144 fps and rendered at 1152 × 648 and 1024 × 768. The M3.5 menu and autosave suites also passed at 30, 120 and 144 fps. Two separate Forward Plus processes saved and resumed the reward route with an isolated slot. Both file hashes were unchanged after Continue. The two playthroughs share a [movement and capture driver](tests/route_driver.gd) and set HP to 10 so the next guard hit is lethal. M2 Forward Plus captures checked the signs, approach to the gate, high crossing, descent, shortcut, checkpoint and revival.
 
 | Test | Coverage |
 | --- | --- |
+| [test_captain.gd](tests/test_captain.gd) | Market retry, sword contact, both attack warnings, fire damage and evasion, permanent victory, revisit, reload, failed save retry and malformed encounter rejection |
+| [test_village.gd](tests/test_village.gd) | Walk through the junction, ignore E while paused, enter with E, save discovery, alert the guard, reach and reload Market, return on foot and bypass via the awning |
 | [test_belfry.gd](tests/test_belfry.gd) | Continue from a private two-room v1 fixture, climb via ASCENT, check camera and discovery, restore at Crown, drop, return and revive after death |
 | [test_map.gd](tests/test_map.gd) | Input isolation, guard freeze, restart and travel rejection, fresh controls, checkpoint changes, masked rooms, gate state, teardown and private-slot restore |
 | [test_main_menu.gd](tests/test_main_menu.gd) | F5 scene, keyboard and mouse, initial focus, Continue, recovery, Practice, cancellation, changed slot and confirmed replacement |
@@ -305,6 +330,8 @@ Get-ChildItem -LiteralPath $logs -Filter '*.log' | Select-String 'ERROR|WARNING|
 Check for engine errors and each suite's PASS line. To replay with graphics, use the commands below from the same PowerShell session. Omit `-- --capture-route` to skip PNG output. Captures go to the ignored `.godot/route_*.png` paths and a repeat run replaces them. The M2 run uses the prefix `route_m2_`.
 
 ```powershell
+& $godot --path . --log-file "$logs/captain.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_captain.gd -- --capture-route
+& $godot --path . --log-file "$logs/village.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_village.gd -- --capture-route
 & $godot --path . --log-file "$logs/belfry.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_belfry.gd -- --capture-route
 & $godot --path . --log-file "$logs/map.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_map.gd -- --capture-map
 & $godot --path . --log-file "$logs/render.log" --resolution 1280x720 --fixed-fps 30 --script res://tests/test_playthrough.gd -- --capture-route

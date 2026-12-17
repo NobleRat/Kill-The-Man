@@ -74,6 +74,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and current_room and _can_interact(player):
+		for door in current_room.doors:
+			if door.manual and door.overlaps_body(player):
+				get_viewport().set_input_as_handled()
+				_on_door(player, door)
+				return
 	if not save_store:
 		super._unhandled_input(event)
 	elif event.is_action_pressed("restart"):
@@ -144,7 +150,8 @@ func _load_room(room_id: StringName, entry_id: StringName, revive := false) -> v
 	current_entry = entry_id
 	room.reparent($Rooms, false)
 	for door in room.doors:
-		door.body_entered.connect(_on_door.bind(door))
+		if not door.manual:
+			door.body_entered.connect(_on_door.bind(door))
 	for pickup in room.pickups:
 		pickup.body_entered.connect(_on_pickup.bind(pickup))
 	for gate in room.gates:
@@ -236,12 +243,23 @@ func _finish(entry_id: StringName) -> void:
 		return
 	player.set_travel_locked(false)
 	transitioning = false
+	if current_room.watchyard:
+		current_room.watchyard.conquered.connect(_on_victory)
+		current_room.watchyard.activate(player)
 	if not progress.visited_rooms.has(current_id):
 		progress.visited_rooms[current_id] = true
 		if _startup != Startup.RESTORING:
 			_autosave()
 	_startup = Startup.READY
 	room_changed.emit(current_id, entry_id)
+
+
+func _on_victory() -> void:
+	if not _can_interact(player) or progress.defeated_encounters.has(Room.Watchyard.ID):
+		return
+	progress.defeated_encounters[Room.Watchyard.ID] = true
+	_autosave()
+	_show_notice("CAPTAIN VESPER DEFEATED", "The watch fires have changed hands.")
 
 
 func _fail(reason: String) -> void:
@@ -339,13 +357,15 @@ func _restore_progress(saved: RunProgress) -> void:
 			for node in room.find_children("*", "", true, false):
 				if node is Room.Pickup and saved.collected_ids.has(node.item_id):
 					progress.collect(node.item_id, node.ability_id)
+				elif node is Room.Watchyard and saved.defeated_encounters.has(Room.Watchyard.ID):
+					progress.defeated_encounters[Room.Watchyard.ID] = true
 				elif node is Room.Gate:
 					requirements[node.shortcut_id] = node.required_item
 		room.free()
 	for id in saved.opened_shortcuts:
 		if requirements.has(id):
 			progress.open_shortcut(id, requirements[id])
-	# No unique encounters are authored yet. Never discard unknown flags on disk.
+	# Never discard unknown flags on disk.
 	for field in SaveData.ID_SETS:
 		if progress[field] != saved[field]:
 			_read_only = true

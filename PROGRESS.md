@@ -46,12 +46,17 @@
 
 - M4.3 tree `e0502d78d9a4556f4ed2122579613a45bfcfbf0c` passed independent review. Clean import: 21 baseline suites, 22 candidate suites and five 300-frame scene checks each passed. Both combat suites passed at 30, 60, 120 and 144 fps. Seven deliberate regressions in disposable copies triggered the intended assertions. No gameplay changes.
 
+- M4.4 tree `835747a5b7cfee8215780be3bb89701d14d8a86c` passed independent review. Input-driven Bridge → Sanctum → Village via E, street guard, Market reload, ground return, optional roof and four-room map passed. Clean import: all 23 suites and five 300-frame scenes. Village, Belfry and map passed at 30, 60, 120 and 144 fps. After one graphical timeout, the clean Forward Plus replay passed at 1152 × 648 / 120 fps with vsync disabled. Also checked the map at 1024 × 768.
+
+- M4.5 tree `5b2eb478f10f0107f1f2497c304e387330e42c4d` passed independent review. Captain Vesper guards the Watchyard east of Market. The two-phase fight, death and retry, permanent defeat, ordinary patrol respawn, v1 reload and failed-save retry passed in private slots. Clean import: 24 suites and five 300-frame scene checks passed. The captain suite passed at 30, 60, 120 and 144 fps and in Forward Plus at 1152 × 648. A separate input-only run won with 50 HP.
+
 ## Current work
-- `c40bd79` matches the M3.3 tree `9ca4a7473d71171bb48eb63ed5cf2075aa57674d`. M3.4 through M4.3 remain in the working tree, including untracked rooms, UI and tests. The protected `AGENTS.md` approval prompt timed out. Use the reviewed trees to separate pending checkpoints after approval.
+- Git is checkpointed through `c64a1e2` (M4.3), including M3.3 at `c40bd79`. M4.4 and M4.5 remain in the working tree, including new scenes, combat components, stats, tests and UID files. The previous `AGENTS.md` approval timed out, so the four-file handoff and checkpoints remain pending.
 
 ## Known bugs
 - No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
-- World design direction: prioritize horizontal settlement routes. The next expansion after M4.3 is a village street and market square, with optional elevation and a ground-level return. Keep the existing Belfry optional. Planning change only; no rooms or saves changed.
-- Finish pending handoffs. Next: M4.4. Check that the new route does not intercept the Sanctum shortcut. Prove street-level travel in both directions before adding a rooftop bypass.
+- Prioritize horizontal settlement routes. Keep climbs and rooftops optional and preserve ground-level return paths.
+- Next: M4.6 visual and audio cues for threats, rewards, exits and checkpoint activation. Keep cues readable with sound muted.
+- Optional combat coverage: exercise repeated phase-two cleave/fire cycles and evade a cleave.

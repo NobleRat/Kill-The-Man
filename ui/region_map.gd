@@ -9,7 +9,8 @@ const FRAME := Color("926547")
 const ACTIONS := [&"move_left", &"move_right", &"jump", &"attack", &"dash"]
 # Schematic coordinates, not world pixels. Only visited rooms and their exits appear.
 @export var layout: Dictionary[StringName, Vector2] = {
-	&"bridge": Vector2(-306, 0), &"sanctum": Vector2(44, 0), &"belfry": Vector2(304, -64),
+	&"bridge": Vector2(-322, 18), &"sanctum": Vector2(0, 18),
+	&"belfry": Vector2(0, -82), &"village": Vector2(322, 18),
 }
 var positions: Dictionary[StringName, Vector2] = {}
 var discovered: Array[StringName] = []
@@ -133,15 +134,14 @@ func _draw_route(a: Vector2, b: Vector2, path: Dictionary) -> void:
 	var tint := Mark.GOLD if path.locked else Mark.MINT
 	if path.gate == &"":
 		var mid_point := (a + b) * 0.5
+		draw_line(a, b, FRAME, 3, true)
 		if a.y != b.y:
-			draw_polyline(PackedVector2Array([a, Vector2(mid_point.x, a.y), Vector2(mid_point.x, b.y), b]), FRAME, 3, true)
-			_text(mid_point + Vector2.DOWN * 62, "Ascent", 16, PAPER)
+			_text(mid_point + Vector2(-51, 5), "Ascent", 16, PAPER)
 		else:
-			draw_line(a, b, FRAME, 3, true)
 			_text(mid_point + Vector2.UP * 16, "Main road", 16, PAPER)
 		return
-	var mid := (a + b) * 0.5 + Vector2.DOWN * 78
-	var bend := Vector2(0, 78)
+	var mid := (a + b) * 0.5 + Vector2.DOWN * 55
+	var bend := Vector2(0, 55)
 	var turn := (b - a) * 0.28
 	var points := PackedVector2Array([a + turn, a + turn + bend, b - turn + bend, b - turn])
 	if path.locked:
@@ -152,20 +152,20 @@ func _draw_route(a: Vector2, b: Vector2, path: Dictionary) -> void:
 		draw_polyline(points, tint, 2, true)
 		_diamond(mid, 7, tint)
 	var state := "sealed" if path.locked else "open"
-	_text(mid + Vector2.DOWN * 38, String(path.gate).capitalize() + "  /  " + state, 15, tint)
+	_text(mid + Vector2.DOWN * 42, String(path.gate).capitalize() + "  /  " + state, 15, tint)
 
 
 func _draw_room(at: Vector2, id: StringName) -> void:
 	var color := Mark.MINT if id == here else PAPER
 	if id.is_empty():
 		color = MUTED
-	draw_circle(at, 49, Mark.INK)
-	draw_arc(at, 47, 0, TAU, 72, color, 2, true)
-	draw_arc(at, 40, 0, TAU, 72, FRAME, 1, true)
+	draw_circle(at, 39, Mark.INK)
+	draw_arc(at, 37, 0, TAU, 72, color, 2, true)
+	draw_arc(at, 31, 0, TAU, 72, FRAME, 1, true)
 	if id == here:
-		_diamond(at + Vector2.UP * 49, 7, color)
-		var offset := 112 if at.y < -40 else -73
-		_text(at + Vector2.DOWN * offset, "YOU ARE HERE", 14, color)
+		_diamond(at + Vector2.UP * 39, 7, color)
+		var caption := Vector2(128, 22) if at.y < -40 else Vector2(0, 95)
+		_text(at + caption, "YOU ARE HERE", 14, color)
 	if id.is_empty():
 		_text(at + Vector2.DOWN * 10, "?", 30, MUTED)
 	elif id == checkpoint:
@@ -180,7 +180,8 @@ func _draw_room(at: Vector2, id: StringName) -> void:
 			var foot := at + Vector2(16 * side, 0)
 			draw_line(foot, foot + Vector2.DOWN * 19, color, 3)
 	var title := "Unexplored" if id.is_empty() else String(id).capitalize()
-	_text(at + Vector2.DOWN * 84, title, 23, color)
+	var label := Vector2(128, -3) if at.y < -40 else Vector2(0, 69)
+	_text(at + label, title, 22, color)
 
 
 func _diamond(at: Vector2, radius: float, tint: Color) -> void:

@@ -128,9 +128,12 @@ func test_discovery() -> void:
 	await settle()
 	tap(KEY_M)
 	check(overlay.discovered == [&"bridge", &"sanctum"] and overlay.here == &"sanctum" and overlay.checkpoint == &"bridge", "New room and previous checkpoint are distinct")
-	check(overlay.routes.size() == 3 and route_from(&"bridge").to_id == &"sanctum", "Merge reverse exits without merging parallel paths")
-	check(route_from(&"sanctum").to_id == &"", "Show the climb without naming the unseen Belfry")
-	check(overlay.positions.size() == 3 and overlay.positions[&"belfry"].y < overlay.positions[&"sanctum"].y, "Belfry appears above Sanctum")
+	check(overlay.routes.size() == 4 and route_from(&"bridge").to_id == &"sanctum", "Merge reverse exits without merging parallel paths")
+	var branches = overlay.routes.filter(func(path): return path.from_id == &"sanctum")
+	check(branches.size() == 2 and branches.all(func(path): return path.to_id == &""), "Hide both new destinations")
+	check(overlay.positions.has(&"village") and overlay.positions[&"village"].x > overlay.positions[&"sanctum"].x,
+		"Show a road east of Sanctum")
+	check(overlay.positions.size() == 4 and overlay.positions[&"belfry"].y < overlay.positions[&"sanctum"].y, "Belfry appears above Sanctum")
 	await capture("sealed")
 	tap(KEY_ESCAPE)
 	await settle()
@@ -180,13 +183,13 @@ func test_resume() -> void:
 	check(overlay.checkpoint_label == "Sanctum  /  Beacon", "Resumed checkpoint label")
 	check(DirAccess.get_files_at(folder).size() == 1, "Map does not rotate the save")
 	await capture("resumed")
-	# Alternate starts can have two unexplored neighbors at the same time.
+	# Alternate starts can have three unexplored neighbors at the same time.
 	game.progress.visited_rooms.erase(&"bridge")
 	tap(KEY_M)
 	await settle()
 	tap(KEY_M)
 	check(overlay.discovered == [&"sanctum"] and overlay.routes.all(func(path): return path.to_id == &""), "Unvisited neighbors remain anonymous")
-	check(overlay.positions.size() == 3 and overlay.positions[&"bridge"] != overlay.positions[&"belfry"], "Two distinct unexplored branches despite shared shortcut")
+	check(overlay.positions.size() == 4 and overlay.positions[&"bridge"] != overlay.positions[&"belfry"], "Show all three unexplored neighbors despite shared shortcut")
 	await capture("neighbors")
 	game.free()
 	for file in DirAccess.get_files_at(folder):

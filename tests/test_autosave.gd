@@ -80,7 +80,6 @@ func run() -> void:
 		quit(1)
 		return
 	store = Manager.new(folder)
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://levels/run.tscn", "F5 uses the persistent launch scene")
 	await save_route()
 	await reopen_route()
 	var good := contents()
@@ -169,9 +168,30 @@ func test_content_change(good: String) -> void:
 
 
 func test_recovery() -> void:
+	# Seed a known backup just before the crest, independent of earlier tests.
+	var progress := RunProgress.new()
+	progress.visited_rooms[&"bridge"] = true
+	progress.visited_rooms[&"sanctum"] = true
+	progress.collect(&"sun_key")
+	progress.opened_shortcuts[&"sun_passage"] = true
+	var record := SaveData.snapshot(&"sanctum", &"Beacon", progress)
+	fixture(JSON.stringify(record))
+	var original := contents()
+	check(store.write_save(record) == OK, "Prepare a recoverable beacon backup")
 	fixture("{")
 	await launch()
 	check(game.current_room != null and "Recovered" in status() and contents() == "{", "Disclose backup recovery without rewriting active")
+	check(game.travel(&"bridge", &"Start"), "Leave recovered beacon")
+	await settle()
+	check("Recovered" in status() and contents() == "{", "Revisiting a room does not repair the slot")
+	await touch("LightstepCrest")
+	var repaired := store.read_save()
+	check(repaired.error == OK and repaired.source == Manager.ACTIVE and status().is_empty(), "First successful autosave clears recovery notice and restores active slot")
+	check(contents(Manager.BACKUP) == original, "Damaged active must not displace recovered backup")
+	await launch()
+	check(game.current_id == &"sanctum" and game.current_entry == &"Beacon" and status().is_empty(), "Repaired slot reopens at beacon without recovery")
+	check(game.progress.unlocked_abilities.has(&"lightstep") and not game.current_room.get_node("Shortcut").locked, "Repaired save retains both new and recovered progress")
+
 	fixture('{"version":2}')
 	await launch()
 	check(game.current_room == null and "Save" in status() and "R" in status(), "Unsupported save offers a safe way out, not a replacement")

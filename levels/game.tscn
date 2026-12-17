@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://levels/rooms/bridge.tscn" id="3_bridge"]
 [ext_resource type="PackedScene" path="res://levels/rooms/sanctum.tscn" id="4_sanctum"]
+[ext_resource type="Script" path="res://ui/region_map.gd" id="5_chart"]
+[ext_resource type="PackedScene" path="res://levels/rooms/belfry.tscn" id="6_belfry"]
 
 [sub_resource type="StyleBoxFlat" id="NoticePanel"]
 bg_color = Color(0.066, 0.045, 0.09, 0.92)
@@ -15,7 +17,8 @@ border_color = Color(1, 0.81, 0.51, 1)
 script = ExtResource("1_game")
 rooms = Dictionary[StringName, PackedScene]({
 &"bridge": ExtResource("3_bridge"),
-&"sanctum": ExtResource("4_sanctum")
+&"sanctum": ExtResource("4_sanctum"),
+&"belfry": ExtResource("6_belfry")
 })
 
 [node name="Rooms" type="Node2D" parent="."]
@@ -58,6 +61,36 @@ theme_override_styles/normal = SubResource("NoticePanel")
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
+
+[node name="Map" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Hint" type="Label" parent="Map"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 22.0
+offset_right = -24.0
+offset_bottom = 52.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.73, 1)
+theme_override_styles/normal = SubResource("NoticePanel")
+theme_override_font_sizes/font_size = 14
+text = "M   Map     /     Esc   Pause"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Chart" type="Control" parent="Map"]
+visible = false
+process_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_chart")
 
 [node name="Preview" type="SubViewport" parent="."]
 disable_3d = true

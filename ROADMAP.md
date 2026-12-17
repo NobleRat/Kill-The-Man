@@ -1,6 +1,6 @@
 # Kill The Humans — development roadmap
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3.3 is complete. Next: M3.4, New Game and Continue.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.3 passed review. Next: M4.4 village street and market square.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -56,26 +56,28 @@ Start → high path → pit → EastDoor    ↔    WestDoor → raised beacon
 
 **Intentional shortcuts.** The original guard bypass and running pit jump remain available immediately. After the crest, a timed double jump from below either end can skip the first light step. See [traversal measurements](ARCHITECTURE.md#traversal-measurements-for-room-design).
 
-**M2 handoff.** Original transient behavior remains available in practice. Normal F5 launch uses the persistent route as of M3.3.
+**M2 handoff.** Original transient behavior remains available in practice. F5 opens the [main menu](ui/main_menu.tscn); R in gameplay starts unsaved practice.
 
-## M3 — resume safely after quitting
+## M3 — resume safely after quitting • acceptance passed
 
-Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to the [file service](save/save_manager.gd). Saving during play and resuming from a menu are separate steps.
+Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to the [file service](save/save_manager.gd). The menu passes its store to Run only for persistent play.
 
 - [x] **M3.1 — Data model.** [SaveData v1](save/save_data.gd) round-trips the checkpoint IDs, collected items, abilities, shortcuts, visited rooms and unique encounter flags through JSON. Only committed rooms count. [Tests](tests/test_save_data.gd) cover duplicate IDs, malformed data, unsupported versions and independent restoration. Clean import, 16 suites and three 300-frame scene checks passed. Keep live nodes, paths, timers, particles, transient enemies and positions out of saves.
 - [x] **M3.2 — Safe file storage.** Verified staged bytes and schema before rotation, last-known-good recovery, preservation of damaged and unsupported files, and error returns. [Isolated tests](tests/test_save_storage.gd) include failed quarantine and retry. Two Godot processes wrote and reopened the same snapshot. All 17 suites and three scene checks passed. Add migration tests whenever the schema changes.
 - [x] **M3.3 — Gameplay integration.** Autosave on new visits, checkpoints, rewards and shortcuts. Resume with catalog checks, safe fallback, visible errors and retry. R starts unsaved practice. [Gameplay tests](tests/test_autosave.gd) passed at 30, 60, 120 and 144 fps. Two graphical processes verified persistence using a private slot. Independent review passed.
-- [ ] **M3.4 — New Game and Continue.** Prevent accidental loss of existing saves, including on restart. Keep the standalone levels usable.
-- [ ] **M3.5 — Acceptance.** Run the baseline and the quit/relaunch and recovery tests below.
+- [x] **M3.4 — New Game and Continue.** [Menu tests](tests/test_main_menu.gd) cover Continue, recovery, protected Practice, cancellation and changed saves. The clean candidate passed 19 suites, five scene checks, a two-process graphical relaunch and independent review. The original levels remain playable.
+- [x] **M3.5 — Acceptance.** The [save acceptance checks](ARCHITECTURE.md#m35--save-acceptance) passed on private slots, including the full route across two graphical launches, damaged and unsupported files, removed markers and write retry. Independent review passed. No runtime changes required.
 
 **Exit test.** Quit and relaunch after the M2 route. Continue at the correct checkpoint with the same unlock and shortcut. Test missing, truncated, older and newer saves, removed markers and failed writes. Recover without trapping the player or silently erasing valid progress.
 
 ## M4 — prove one complete region
 
-Depends on reliable traversal and persistence. Expand the route into a small interconnected region with a vertical branch, a landmark, a shortcut and one distinct encounter reward.
+**World direction: expand horizontally.** Build the main route through village streets, city districts and castle courtyards. Keep the Belfry as an optional landmark. Use short climbs for alternate approaches, overlooks and rewards, not as the default link between settlements.
 
-- Derive a discovery map from the same room IDs, connections and visited flags. Mark current room, checkpoints and blocked paths. Add pause and map controls that suppress gameplay input.
-- Set a terrain rule for each attack type. Cover thin walls, one-way platforms, vertical separation, interrupted windups, protected hits and projectile cleanup with tests. Preserve current hit timing and heavy enemy resistance unless a deliberate balance change is approved.
+- [x] **M4.1 — Discovery map and pause.** M or Esc pauses the two-room route. The [map](ui/region_map.gd) displays committed visits, current room, active checkpoint and locked or open paths. [Tests](tests/test_map.gd) cover input isolation and persisted progress. All 20 suites, five scene checks and independent review passed.
+- [x] **M4.2 — Vertical branch.** [Belfry](levels/rooms/belfry.tscn) adds the Great Bell, Crown checkpoint and a drop to the return arch. [Route tests](tests/test_belfry.gd) verify the climb, three-room map, backtracking, prior saves and revival. All 21 suites, five scene checks and independent review passed.
+- [x] **M4.3 — Terrain and combat regression tests.** Documented [terrain rules](ARCHITECTURE.md#terrain-and-combat-rules-for-room-design). [Wall](tests/test_attack_walls.gd) and [combat](tests/test_combat.gd) tests cover thin walls, one-way platforms, elevation, interrupts, protection, heavy resistance and projectile cleanup. All 22 suites, five scene checks and independent review passed. No balance or timing changes.
+- [ ] **M4.4 — Village street.** Extend the region along a road into a market square. Keep a clear street-level route in both directions. Try a short rooftop bypass that rejoins the road before the next gate. Verify map readability and backtracking without entering the Belfry.
 - Give a unique encounter a stable defeat ID. Check entry, failure, retry and revisit. Add readable visual and audio cues for threats, rewards, exits and checkpoint activation.
 - Playtest the route with someone unfamiliar with it. Watch where they lose orientation or miss the reason to return.
 

@@ -36,11 +36,22 @@
 
 - M3.3 gameplay integration from clean `16e1757` passed independent review. Game now autosaves progress, checks catalog IDs and restores safe checkpoints. The isolated baseline passed 17 suites and three scene checks; the candidate passed 18 suites and four 300-frame scenes. Autosave also passed at 30, 120 and 144 fps. Two Forward Plus processes shared a private slot; the second resumed the Sanctum beacon, restored the unlocked Bridge and entered practice with R.
 
+- M3.4 menu tree `8c58a6aaee3694ad66fcedff200bb60889e647d9` passed independent review. [MainMenu](ui/main_menu.tscn) adds Continue, New Game with confirmation, protected Practice and Quit. Clean baseline: 18 suites and four scenes. Candidate: 19 suites and five 300-frame scenes passed. Rendered menu tests and Quit passed. Checked 1152 × 648 and 1024 × 768 layouts. Two Forward Plus processes used one private slot: New Game completed the route; Continue restored full health at the beacon, both rewards, both visits, the shortcut and high path.
+
+- M3.5 acceptance tree `c2c092d84a2fa54ad61a8bc9458dcfa41690c405` passed independent review. Only [menu](tests/test_main_menu.gd) and [autosave](tests/test_autosave.gd) tests changed beyond M3.4 in executable scope. Both clean trees passed 19 suites and five 300-frame scene checks. Both expanded suites passed at 30, 60, 120 and 144 fps. Disposable copies failed as expected with a stale confirmation check, a stuck recovery notice or a wrong truncated-slot label. Two graphical processes selected New Game and Continue using UI input. The restored route matched the beacon, visits, rewards, shortcut and high path. Active and backup SHA-256 hashes were unchanged by Continue.
+
+- M4.1 tree `96eb17461791c719121ae531cd8b5bc0bf9c5439` passed independent review for the two-room region. M and Esc toggle the [discovery map](ui/region_map.gd). Fixed a dash leaking through resume by waiting for the last physics input edge. [Map tests](tests/test_map.gd) cover keyboard and mouse, discovery, gate and checkpoint changes, teardown and private-slot restoration. Clean baseline: 19 suites. Candidate: 20 suites. Both passed five 300-frame scene checks. Map passed at 30, 60, 120 and 144 fps and rendered at 1152 × 648 and 1024 × 768.
+
+- M4.2 tree `398fe313bb06e93311e52e49c6c747c71e79248b` passed independent review. Added the Belfry, Great Bell, Crown checkpoint and return arch, three-room map with distinct unknown branches and route tests keyed by gate ID. A private two-room v1 fixture continued at the Sanctum, climbed all seven ledges, reopened at Crown, returned via Gallery and revived at Crown after death. Clean baseline: 20 suites. Candidate: 21 suites. Both passed five 300-frame scenes. Belfry and map passed at 30, 60, 120 and 144 fps and rendered at 1152 × 648 and 1024 × 768.
+
+- M4.3 tree `e0502d78d9a4556f4ed2122579613a45bfcfbf0c` passed independent review. Clean import: 21 baseline suites, 22 candidate suites and five 300-frame scene checks each passed. Both combat suites passed at 30, 60, 120 and 144 fps. Seven deliberate regressions in disposable copies triggered the intended assertions. No gameplay changes.
+
 ## Current work
-- M3.3 implementation verified. The protected `AGENTS.md` approval timed out again; its update and the checkpoint remain pending. Preserve the staged M3.3 baseline separately from subsequent work. R starts practice without touching the saved run.
+- `c40bd79` matches the M3.3 tree `9ca4a7473d71171bb48eb63ed5cf2075aa57674d`. M3.4 through M4.3 remain in the working tree, including untracked rooms, UI and tests. The protected `AGENTS.md` approval prompt timed out. Use the reviewed trees to separate pending checkpoints after approval.
 
 ## Known bugs
 - No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
-- Add New Game and Continue in M3.4. The full menu-driven quit/relaunch acceptance run follows in M3.5. See [ROADMAP.md](ROADMAP.md).
+- World design direction: prioritize horizontal settlement routes. The next expansion after M4.3 is a village street and market square, with optional elevation and a ground-level return. Keep the existing Belfry optional. Planning change only; no rooms or saves changed.
+- Finish pending handoffs. Next: M4.4. Check that the new route does not intercept the Sanctum shortcut. Prove street-level travel in both directions before adding a rooftop bypass.

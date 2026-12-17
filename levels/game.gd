@@ -22,6 +22,8 @@ enum Startup { READY, RESTORING, BLOCKED }
 
 ## Set before entering the tree. Bare Game scenes are transient by default.
 var save_store: SaveManager
+## Only set by the menu after explicit replacement confirmation.
+var new_run := false
 var _startup := Startup.READY
 var _read_only := false
 var _save_pending := false
@@ -53,7 +55,9 @@ func _ready() -> void:
 	player.set_travel_locked(true)
 	if use_player_save and not save_store and DisplayServer.get_name() != "headless":
 		save_store = SaveManager.new()
-	if save_store:
+	if not save_store:
+		_status("Practice — autosave off")
+	elif not new_run:
 		var result := save_store.read_save()
 		if result.error == OK:
 			_startup = Startup.RESTORING
@@ -66,8 +70,6 @@ func _ready() -> void:
 			_startup = Startup.BLOCKED
 			_status("Save unavailable (%s). Press R for practice without saving." % error_string(result.error))
 			return
-	else:
-		_status("Practice — autosave off")
 	travel(checkpoint_room, checkpoint_entry)
 
 
@@ -82,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func travel(room_id: StringName, entry_id: StringName) -> bool:
-	if _startup == Startup.BLOCKED or transitioning or player.is_dead():
+	if get_tree().paused or _startup == Startup.BLOCKED or transitioning or player.is_dead():
 		return false
 	transitioning = true
 	# Finish this physics step before touching the tree. A lethal hit takes priority.

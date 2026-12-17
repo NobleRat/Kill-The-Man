@@ -6,6 +6,11 @@ const Mark := preload("res://levels/rooms/waymark.gd")
 ## Keys in the Game room catalog and the destination's Entries node.
 @export var destination_room: StringName
 @export var destination_entry: StringName
+## Optional wayfinding text inside an ordinary arch.
+@export var sign: String:
+	set(value):
+		sign = value
+		queue_redraw()
 ## Leave blank for a normal exit. Both ends of a shortcut share a gate ID.
 @export var shortcut_id: StringName:
 	set(value):
@@ -46,6 +51,8 @@ func _draw() -> void:
 			draw_line(Vector2(x, -134), Vector2(x, 0), brass, 2)
 		Mark.lock_plate(self, Vector2(0, -88), brass)
 		return
+	if not sign.is_empty() and shortcut_id.is_empty():
+		Mark.signboard(self, Vector2(0, -30), sign, Mark.GOLD)
 	for i in [0, 1]:
 		var tip := Vector2(direction * (i * 15 + 2), -88)
 		draw_polyline(PackedVector2Array([tip + Vector2(-direction * 11, -14), tip, tip + Vector2(-direction * 11, 14)]), light, 3.0, true)

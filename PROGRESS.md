@@ -53,12 +53,13 @@
 - M4.6 tree `3fde207f0d97e278efdd4e3fac6e3359fd54b9a4` passed independent review. Added seven audio cues with on-screen equivalents. Tested muted rewards, beacon retries, exits, interrupts, two phase-two cleave/fire cycles with evasion and one victory event. Fixed stale exit hints and audio shutdown warnings. Clean import: 25 suites and five 300-frame scenes passed. The cue suite passed at 30, 60, 120 and 144 fps and under Forward Plus at 1152 × 648. WASAPI Master capture confirmed all seven sounds at 48 kHz.
 
 ## Current work
-- Checkpoint `9d45d2c` includes M4.4 and M4.5. M4.6 remains in the working tree pending approval for the protected `AGENTS.md` handoff before checkpointing.
+- M4.6 is checkpointed at `58d0f19`. M4.7 is open: a first-time player has not yet been observed. Use the [host sheet](PLAYTEST.md) and give the participant only `KTH-First-Run.zip`. The Windows launcher was exercised with the installed Godot 4.7.2. The kit uses a separate `KTH First Run 5eb4e9fd` application directory; no engine or tester save is bundled.
+- M4.7 technical preflight passed on the extracted PCK in two graphical processes with a private slot. New Game → locked gate → Sun Key → map → west gate → Lightstep → Village → Market → Vesper defeat. Continue restored Market and the claimed yard without changing either save hash. Walking back activated the Sanctum beacon, rotated Market into backup and reached Bridge without duplicate rewards. The scratch runner was corrected to account for cursor aim, long return distance and legitimate checkpoint changes. No gameplay edits.
 
 ## Known bugs
 - No outstanding reproduced bugs in the tested single-writer scope.
 
 ## Remaining objectives
 - Prioritize horizontal settlement routes. Keep climbs and rooftops optional and preserve ground-level return paths.
-- Next: M4.7 first-time player route playtest. Observe gate discovery, reward, backtracking, encounter, quit and resume. A scripted route does not replace an unfamiliar player.
+- Next: record unaided navigation, any hints, fight readability and quit/Continue results in M4.7. Keep M4 open until the human playtest meets the exit criteria.
 - Optional regression coverage: repeat WINDUP without changing state and kill a guard during WINDUP to verify the sound does not repeat and the warning clears.

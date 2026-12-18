@@ -2,6 +2,12 @@
 
 Updated through M4.6, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
 
+## M4.7 playtest isolation
+
+The [host sheet](PLAYTEST.md) is separate from the player instructions. The first-run kit uses the runtime files at `58d0f19` and a scratch `project.godot` named `KTH First Run 5eb4e9fd`. This changes `user://` without changing the main project. Its Windows Desktop `--export-pack` contains the game, not a standalone executable. Launch `FirstRun.pck` with Godot 4.7.2 `--main-pack`; `Play.cmd` does that on the development PC. Do not run the game twice against the same slot.
+
+The two-process preflight used the extracted pack, injected a separate private `SaveManager` into the menu before tree entry and exercised New Game and Continue through menu input. Verify both save hashes before crossing any new beacon. Returning via the Sanctum beacon legitimately rotates Market into the backup. The player's default playtest slot stays empty until they start a run. No route script or observer notes are included in the pack.
+
 ## Running the game
 
 **F5 opens the [title menu](ui/main_menu.tscn).** Use the mouse or arrow keys and Enter. Continue resumes the displayed checkpoint. New Game starts on the Bridge. If a save exists, confirm replacement or press Esc to cancel. Quit closes the game.

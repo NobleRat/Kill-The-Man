@@ -80,7 +80,7 @@ Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to
 - [x] **M4.4 — Village street.** [Village](levels/rooms/village.tscn) connects to the Sanctum with a marked E arch. [Route tests](tests/test_village.gd) cover the road in both directions, optional shop roof, Market checkpoint reload and map without entering the Belfry. All 23 suites, five scene checks and independent review passed.
 - [x] **M4.5 — Unique encounter.** [Captain Vesper](enemies/captain.gd) guards the Watchyard east of Market. [Encounter tests](tests/test_captain.gd) cover both phases, retry, revisit, saved victory (`captain_vesper`) and the returning street guard. All 24 suites, five scene checks and independent review passed.
 - [x] **M4.6 — Visual and audio cues.** [Seven motifs](effects/cues.gd) accompany attack warnings, rewards, blocked exits, arrivals and beacon activation. [Cue tests](tests/test_cues.gd) cover muted play, timing and duplicate suppression. All 25 suites, five scene checks and independent review passed.
-- [ ] **M4.7 — First-time player playtest.** Playtest the route with someone unfamiliar with it. Watch where they lose orientation or miss the reason to return.
+- [ ] **M4.7 — First-time player playtest.** The isolated kit and [host sheet](PLAYTEST.md) are ready. The scripted route and cross-process Continue passed. Still required: observe someone unfamiliar with the route, record where they lose orientation or miss the reason to return, and check the exit criteria below.
 
 **Exit test.** A player can discover the gate, find the reward, navigate back using the map, finish the encounter, quit and resume without repeating a permanent reward or getting locked in.
 

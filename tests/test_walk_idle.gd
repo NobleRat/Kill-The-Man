@@ -37,7 +37,7 @@ func run() -> void:
 		player.move_and_slide()
 		body.update_animation(1.0 / 60.0)
 	body.update_animation(0.2)
-	check(body._locomotion_frames.size() == 16 and body._walk_frames.size() == 12, "Legacy idle atlas and twelve full-body walk poses must load")
+	check(body._locomotion_frames.size() == 8 and body._walk_skins.size() == 8, "Each flame cell must work at rest and in motion")
 	var idle_seen := {}
 	for i in 100:
 		body.update_animation(1.0 / 60.0)
@@ -48,30 +48,39 @@ func run() -> void:
 	for i in 40:
 		player.position.x += 10.0
 		body.update_animation(0.05)
-		walk_seen[body._current_locomotion] = true
-	check(walk_seen.size() == 12 and walk_seen.has(8) and walk_seen.has(19), "Walk must use all twelve full-body poses")
+		walk_seen[int(12 * body._walk_distance / body.walk_cycle_distance)] = true
+	check(walk_seen.size() == 12, "Walking must pass through the entire stride")
 	# Velocity without displacement must not animate walking (e.g. blocked by a wall).
+	var stopped: float = body._walk_distance
 	body.update_animation(0.05)
-	check(body._current_locomotion < 8 and body._current_locomotion >= 0, "Blocked movement must return to idle")
+	check(body._walk_distance == stopped and body._step == 0.0, "A blocked stride must immediately stop advancing")
+	body.update_animation(0.05)
+	check(body._current_locomotion < 8 and body._current_locomotion >= 0, "Blocked movement must settle into idle")
 	check(body._walk_distance == 0.0, "Stopping must reset the stride")
-	body._walk_distance = 0.0
+	check_interrupted_stops(body)
 	player.position.x += 60.0
 	body.update_animation(0.2)
-	var slow_frame: int = body._current_locomotion
-	body._walk_distance = 0.0
+	var slow_phase: float = body._walk_distance
+	body._apply_locomotion(0)
 	player.position.x += 60.0
 	body.update_animation(0.05)
-	check(body._current_locomotion == slow_frame, "Equal distance must select equal gait phase at different speeds")
+	check(is_equal_approx(body._walk_distance, slow_phase), "Equal distance must select equal gait phase at different speeds")
 	player._on_sword_turn_requested(-1.0)
+	player.position.x += 3.0
+	body.update_animation(0.05)
+	check(is_equal_approx(body._walk_distance, slow_phase - 3.0), "Braking after a reversal must respect signed travel")
 	player.velocity.x = -200.0
 	player.position.x -= 12.0
 	body.update_animation(0.05)
 	check(body._current_locomotion >= 8 and player.get_node("Visual").scale.x == -1.5, "Walking left must preserve facing and model scale")
-	for i in 20:
+	check(is_equal_approx(body._walk_distance, slow_phase + 9.0), "New direction must continue the stride without resetting")
+	for i in 8:
 		body._apply_locomotion(i)
-		var hand: Vector2 = body.LOCOMOTION_HANDS[i] if i < 8 else body.WALK_HANDS[i - 8]
+		var hand: Vector2 = body.LOCOMOTION_HANDS[i]
 		var expected: Vector2 = body.position + (hand + body.offset) * body.scale
 		check(expected.distance_to(sword.position + sword._blade.position) < 0.01, "Sword grip must track the walking hand")
+	player.position.x -= 10.0
+	body.update_animation(0.05)
 	player._jump(player.jump_speed)
 	await physics_frame
 	player.move_and_slide()
@@ -84,6 +93,7 @@ func run() -> void:
 	sword.cancel_attack()
 	player._start_dash()
 	check(body._current_movement == 4 and body._current_locomotion == -1, "Dodge must override walking and idle")
+	check(not body.is_processing() and body._walk_weight == 0.0, "Priority poses must cancel all in-between walk drawing")
 	player._end_dash()
 	player.position = Vector2(0, -1)
 	player._on_sword_turn_requested(1.0)
@@ -100,3 +110,23 @@ func run() -> void:
 	floor_body.free()
 	print("WALK / IDLE TESTS: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")
 	quit(failures)
+
+
+func check_interrupted_stops(body) -> void:
+	# Resume at each of the five intermediate settling ticks, including when
+	# the boots are passing and the choice of front foot is about to change.
+	var biggest := 0.0
+	for i in 32:
+		for pause in range(1, 6):
+			body._walk(1.0, 0.1)
+			body._walk_distance = body.walk_cycle_distance * i / 32.0
+			body._walk(0.1, 0.1)
+			for tick in pause:
+				body._walk(0.0, 1.0 / 60.0)
+			var before: Array = body._walk_pose.boots.duplicate()
+			body._walk(0.72, 1.0 / 60.0)
+			for leg in 2:
+				var delta: float = before[leg].origin.distance_to(body._walk_pose.boots[leg].origin)
+				biggest = maxf(biggest, delta * body._unit())
+			body._apply_locomotion(0)
+	check(biggest < 7.0, "Restarting a step must not snap either foot into a new stance")

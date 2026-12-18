@@ -2,30 +2,21 @@ extends Sprite2D
 ## სხეულის კადრები მახვილის ფაზებს მიჰყვება — hitstop ორივეს ერთად აჩერებს.
 
 const SHEET: Texture2D = preload("res://player/art/spectral_combo.png")
-const WALK_SHEET: Texture2D = preload("res://player/art/spectral_fullbody_walk.png")
-const WALK_SHADER: Shader = preload("res://player/walk_interpolation.gdshader")
-const WALK_MOTION: Texture2D = preload("res://player/art/walk_motion.res")
-const WALK_SCALE := Vector2(0.184, 0.184)
-const WALK_FEET := [357, 358, 358, 358, 354, 354, 354, 354, 346, 346, 348, 346]
-const WALK_HANDS := [
-	Vector2(116, 222), Vector2(113, 229), Vector2(121, 225), Vector2(148, 229),
-	Vector2(116, 222), Vector2(120, 223), Vector2(156, 229), Vector2(137, 228),
-	Vector2(116, 210), Vector2(120, 222), Vector2(191, 192), Vector2(145, 211),
-]
+const WalkPose := preload("res://player/walk_pose.gd")
+const WalkSkin := preload("res://player/walk_skin.gd")
+const TRANSFER_TIME := 0.10
 const LOCOMOTION_SHEET: Texture2D = preload("res://player/art/spectral_walk_idle.png")
 const LOCOMOTION_X := [0, 314, 627, 941, 1254]
-const LOCOMOTION_Y := [0, 320, 641, 947, 1254]
-const LOCOMOTION_FEET := [314, 314, 314, 314, 316, 316, 316, 316, 298, 299, 299, 298, 294, 293, 294, 292]
+const LOCOMOTION_Y := [0, 320, 641]
+const LOCOMOTION_FEET := [314, 314, 314, 314, 316, 316, 316, 316]
 const LOCOMOTION_HANDS := [
 	Vector2(105, 200), Vector2(104, 199), Vector2(105, 200), Vector2(105, 199),
 	Vector2(106, 205), Vector2(105, 205), Vector2(105, 205), Vector2(105, 205),
-	Vector2(99, 177), Vector2(117, 184), Vector2(136, 186), Vector2(103, 174),
-	Vector2(112, 182), Vector2(116, 177), Vector2(181, 157), Vector2(109, 181),
 ]
 const LOCOMOTION_SCALE := Vector2(0.2075, 0.2075)
 const IDLE_FRAME_SECONDS := 0.09
 ## ერთი სრული ნაბიჯების ციკლის მანძილი პიქსელებში; ტემპი რეალურ მოძრაობას მიჰყვება.
-@export_range(40.0, 400.0) var walk_cycle_distance := 210.0
+@export_range(112.0, 156.0) var walk_cycle_distance := WalkPose.STRIDE
 const MOVEMENT_SHEET: Texture2D = preload("res://player/art/spectral_movement.png")
 const MOVEMENT_X := [0, 443, 887, 1380, 1774]
 const MOVEMENT_Y := [0, 536, 887]
@@ -50,9 +41,14 @@ const HANDS := [
 ]
 
 var _frames: Array[AtlasTexture] = []
-var _walk_frames: Array[AtlasTexture] = []
-var _walk_material: ShaderMaterial
-var _walk_blend := 0.0
+var _walk_skins: Array[WalkSkin] = []
+var _walk_pose := WalkPose.new()
+var _render_pose := WalkPose.new()
+var _walk_weight := 0.0
+var _last_weight := 0.0
+var _step := 0.0
+var _first_contact := false
+var _near_ahead := false
 var _idle_time := 0.0
 var _current_frame := -1
 var _movement_frames: Array[AtlasTexture] = []
@@ -71,10 +67,7 @@ var _previous_position := Vector2.ZERO
 
 
 func _ready() -> void:
-	_walk_material = ShaderMaterial.new()
-	_walk_material.shader = WALK_SHADER
-	_walk_material.set_shader_parameter("motion_vectors", WALK_MOTION)
-	_walk_material.set_shader_parameter("character_atlas", WALK_SHEET)
+	set_process(false)
 	for row in 4:
 		for column in 4:
 			var frame_texture := AtlasTexture.new()
@@ -91,7 +84,7 @@ func _ready() -> void:
 				MOVEMENT_X[column + 1] - MOVEMENT_X[column], MOVEMENT_Y[row + 1] - MOVEMENT_Y[row])
 			frame_texture.filter_clip = true
 			_movement_frames.append(frame_texture)
-	for row in 4:
+	for row in 2:
 		for column in 4:
 			var frame_texture := AtlasTexture.new()
 			frame_texture.atlas = LOCOMOTION_SHEET
@@ -99,14 +92,9 @@ func _ready() -> void:
 				LOCOMOTION_X[column + 1] - LOCOMOTION_X[column], LOCOMOTION_Y[row + 1] - LOCOMOTION_Y[row])
 			frame_texture.filter_clip = true
 			_locomotion_frames.append(frame_texture)
+			var cell := frame_texture.region.position + Vector2(0, LOCOMOTION_FEET[row * 4 + column] - WalkPose.FLOOR)
+			_walk_skins.append(WalkSkin.new(LOCOMOTION_SHEET, cell))
 	_previous_position = _player.global_position
-	for row in 3:
-		for column in 4:
-			var frame_texture := AtlasTexture.new()
-			frame_texture.atlas = WALK_SHEET
-			frame_texture.region = Rect2(column * 362, row * 362, 362, 362)
-			frame_texture.filter_clip = true
-			_walk_frames.append(frame_texture)
 	_apply_locomotion(0)
 
 
@@ -117,10 +105,9 @@ func _physics_process(delta: float) -> void:
 func update_animation(delta: float) -> void:
 	if _player._dead:
 		return
-	var distance := absf(_player.global_position.x - _previous_position.x)
+	var dx := _player.global_position.x - _previous_position.x
 	_previous_position = _player.global_position
 	_idle_time = fmod(_idle_time + delta, IDLE_FRAME_SECONDS * 8.0)
-	var walking := false
 	var grounded := _player.is_on_floor()
 	var dashing: bool = _player._is_dashing()
 	_landing_timer = maxf(0.0, _landing_timer - delta)
@@ -132,7 +119,6 @@ func update_animation(delta: float) -> void:
 	_was_grounded = grounded
 	_was_dashing = dashing
 	if dashing:
-		_walk_distance = 0.0
 		var progress: float = 1.0 - _player._dash_timer / maxf(_player.dash_time, 0.001)
 		_apply_movement(4 if progress < 0.20 else (5 if progress < 0.60 else 6))
 		return
@@ -148,19 +134,14 @@ func update_animation(delta: float) -> void:
 			_apply_movement(2)
 	elif _landing_timer > 0.0 or _dodge_recovery_timer > 0.0:
 		_apply_movement(7)
-	elif absf(_player.velocity.x) > 12.0 and distance > 0.02 and not _player.is_on_wall() and _player._hurt_timer <= 0.0:
-		walking = true
-		_walk_distance = fmod(_walk_distance + distance, maxf(walk_cycle_distance, 1.0))
-		var walk_phase := _walk_distance / maxf(walk_cycle_distance, 1.0) * 12.0
-		_apply_walk_pose(int(walk_phase) % 12, fposmod(walk_phase, 1.0))
+	elif _player._hurt_timer <= 0.0 and _walk(dx, delta):
+		return
 	else:
 		_apply_locomotion(int(_idle_time / IDLE_FRAME_SECONDS) % 8)
-	if not walking:
-		_walk_distance = 0.0
 
 
 func _apply_frame(index: int) -> void:
-	use_parent_material = true
+	_clear_walk()
 	if index == _current_frame and _current_movement == -1:
 		return
 	_current_movement = -1
@@ -177,7 +158,7 @@ func _apply_frame(index: int) -> void:
 
 
 func _apply_movement(index: int) -> void:
-	use_parent_material = true
+	_clear_walk()
 	if index == _current_movement:
 		return
 	_current_movement = index
@@ -196,16 +177,12 @@ func reset_movement_animation() -> void:
 	_was_grounded = false
 	_was_dashing = false
 	_idle_time = 0.0
-	_walk_distance = 0.0
 	_previous_position = _player.global_position
 	_apply_locomotion(0)
 
 
 func _apply_locomotion(index: int) -> void:
-	if index >= 8:
-		_apply_walk_pose(index - 8, 0.0)
-		return
-	use_parent_material = true
+	_clear_walk()
 	if index == _current_locomotion:
 		return
 	_current_locomotion = index
@@ -218,23 +195,67 @@ func _apply_locomotion(index: int) -> void:
 	_blade.rotation = deg_to_rad(Sword.REST_ANGLE)
 
 
-func _apply_walk_pose(frame_index: int, blend: float) -> void:
-	var next := (frame_index + 1) % 12
-	_walk_blend = clampf(blend, 0.0, 1.0)
-	_current_locomotion = frame_index + 8
+func _clear_walk() -> void:
+	if _current_locomotion >= 8:
+		_walk_distance = 0.0
+		_walk_weight = 0.0
+		_first_contact = false
+		_near_ahead = false
+		set_process(false)
+
+
+func _walk(dx: float, delta: float) -> bool:
+	var moving := absf(dx) > 0.02 and not _player.is_on_wall()
+	_last_weight = _walk_weight
+	_walk_weight = move_toward(_walk_weight, 1.0 if moving else 0.0, delta / TRANSFER_TIME)
+	if _walk_weight < 0.0001:
+		return false
+	if _last_weight == 0.0:
+		# Match the forward boot of the idle stance on the first contact.
+		_walk_distance = WalkPose.LEAD * walk_cycle_distance - (WalkPose.REST[0].x - WalkPose.CENTER) * _unit()
+		_first_contact = true
+	if not moving or _last_weight == 1.0:
+		_first_contact = false
+	if not moving and _last_weight == 1.0:
+		# Keep this assignment through interrupted stops. Swapping feet halfway
+		# into a transfer would teleport a boot when movement resumes.
+		_near_ahead = _walk_pose.boots[1].origin.x > _walk_pose.boots[0].origin.x
+	# Facing responds immediately. Reverse the stride during the braking ticks
+	# that still carry the player in the old direction, without jumping phases.
+	_step = dx * _player.facing_direction() if moving else 0.0
+	_walk_distance = fposmod(_walk_distance + _step, walk_cycle_distance)
+	var flame := int(_idle_time / IDLE_FRAME_SECONDS) % 8
+	_current_locomotion = 8 + flame
 	_current_frame = -1
 	_current_movement = -1
-	scale = WALK_SCALE
-	texture = _walk_frames[frame_index]
-	offset = Vector2(-200.0, lerpf(-WALK_FEET[frame_index], -WALK_FEET[next], _walk_blend))
-	use_parent_material = false
-	material = _walk_material
-	_walk_material.set_shader_parameter("source_cell", Vector2(frame_index % 4, frame_index / 4))
-	_walk_material.set_shader_parameter("target_cell", Vector2(next % 4, next / 4))
-	_walk_material.set_shader_parameter("phase", _walk_blend)
-	var parent_material := get_parent().material as ShaderMaterial
-	for parameter in ["flash_amount", "flash_color", "tint_amount", "tint_color"]:
-		_walk_material.set_shader_parameter(parameter, parent_material.get_shader_parameter(parameter))
-	var hand: Vector2 = WALK_HANDS[frame_index].lerp(WALK_HANDS[next], _walk_blend)
-	_blade.position = position + (hand + offset) * scale - _sword.position
+	scale = LOCOMOTION_SCALE
+	offset = -Vector2(WalkPose.CENTER, WalkPose.FLOOR)
+	texture = _walk_skins[flame]
+	_sample_walk(_walk_pose, 1.0)
+	_blade.position = position + (_walk_pose.grip + offset) * scale - _sword.position
 	_blade.rotation = deg_to_rad(Sword.REST_ANGLE)
+	set_process(is_physics_processing() and is_physics_interpolated_and_enabled())
+	if not is_processing():
+		_walk_skins[flame].pose(_walk_pose)
+	return true
+
+
+func _unit() -> float:
+	return LOCOMOTION_SCALE.x * _player.MODEL_SCALE
+
+
+func _sample_walk(pose: WalkPose, fraction: float) -> void:
+	var distance := _walk_distance - (1.0 - fraction) * _step
+	var weight := smoothstep(0.0, 1.0, lerpf(_last_weight, _walk_weight, fraction))
+	pose.sample(distance / walk_cycle_distance, walk_cycle_distance / _unit(), weight, _near_ahead, _first_contact)
+
+
+func _process(_delta: float) -> void:
+	# Travel locks suspend physics separately. Don't replay the last step while frozen.
+	if not is_physics_processing() or _player._dead:
+		_walk_skins[_current_locomotion - 8].pose(_walk_pose)
+		set_process(false)
+		return
+	# Match Godot's interpolated player and blade between physics ticks.
+	_sample_walk(_render_pose, Engine.get_physics_interpolation_fraction())
+	_walk_skins[_current_locomotion - 8].pose(_render_pose)

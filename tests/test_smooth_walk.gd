@@ -18,15 +18,29 @@ func run() -> void:
 	var sword = player.get_node("Visual/Sword")
 	body.set_physics_process(false)
 	sword.set_physics_process(false)
-	check(body._walk_frames.size() == 12, "Walk must contain twelve complete body poses")
+	check(body._walk_skins.size() == 8, "All eight spectral flame cells must be available when walking")
 	check(body.get_child_count() == 0, "Detached leg rig must not be instantiated")
 	var hand_positions := {}
-	for i in 12:
-		body._apply_locomotion(i + 8)
-		check(body.texture.atlas == body.WALK_SHEET, "Walk must use the complete body sheet")
+	var flames := {}
+	var previous := Vector2.ZERO
+	var furthest := 0.0
+	var hitbox: Transform2D = sword._hitbox.global_transform
+	for i in 100:
+		body._idle_time = fmod(i / 60.0, 8 * body.IDLE_FRAME_SECONDS)
+		body._walk(5.5, 1.0 / 60.0)
+		check(body.texture is MeshTexture and body.texture.base_texture == body.LOCOMOTION_SHEET, "All armor must come from the spectral atlas")
 		check(body.self_modulate.a == 1.0, "Complete body must stay visible")
+		check(body.texture.mesh.get_surface_count() == 1, "One mesh surface must carry the complete walking pose")
+		flames[body.texture] = true
 		hand_positions[sword._blade.position] = true
-	check(hand_positions.size() > 8, "Sword must follow the arm swing through the cycle")
+		var grip: Vector2 = body.position + (body._walk_pose.grip + body.offset) * body.scale
+		check(grip.distance_to(sword.position + sword._blade.position) < 0.01, "Blade must stay at the gauntlet")
+		check(sword._hitbox.global_transform == hitbox, "Arm swing must not move the attack hitbox")
+		if i > 6:
+			furthest = maxf(furthest, previous.distance_to(grip) * player.MODEL_SCALE)
+		previous = grip
+	check(flames.size() == 8, "Flame animation must keep running while moving")
+	check(hand_positions.size() > 80 and furthest < 2.0, "Grip should swing continuously without a sudden jump")
 	var ghost = load("res://effects/afterimage.gd").new()
 	root.add_child(ghost)
 	ghost.copy_from(player.get_node("Visual"), 0.5)

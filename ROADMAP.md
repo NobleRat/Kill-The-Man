@@ -1,5 +1,12 @@
 # Kill The Humans — development roadmap
 
+## M4.7b — Player walk
+
+- [x] Compare the original gait with interpolation on and off. Both kept the same leg forward. The revised walk alternates support, rolls through contact, shifts the player's weight and keeps the sword attached to the gauntlet.
+- [x] Inspect the [Village replay](tests/test_walk_replay.gd) at gameplay zoom across 30, 60, 120 and 144 fps. Check starts, stops, reversals, foot placement and loop seams. Preserve the response to movement, jump distance, combo phases and dash duration. [Technical verification](ARCHITECTURE.md#verification-baseline) passed.
+
+The next human review can judge the stride's pace and weight alongside the open navigation check. M4.7c and later revisions remain outside this checkpoint.
+
 ## M4.7a — Directional map
 
 - [x] Implement and verify the local terrain view alongside the regional overview. Show position, facing, entry, checkpoint, landmarks, exits and lock requirements. Mask unvisited destinations. Guide the Sun Key holder back to the known west gate and show the passage opening on contact. [Technical checks](ARCHITECTURE.md#verification-baseline) passed.

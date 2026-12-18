@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated through M4.7a, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records technical results and the open navigation playtest. The original review is preserved at `1f57ed8`.
+Updated through M4.7b, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records technical results and the open navigation playtest. The original review is preserved at `1f57ed8`.
 
 ## M4.7 playtest isolation
 
@@ -237,9 +237,13 @@ The [high-path camera](levels/game.gd#L336) frames 384 px below the span on land
 
 The input buffer lasts 200 ms. Chaining opens 80 ms into recovery and expires 400 ms after active ends. Damage, death and fall recovery cancel the combo.
 
-[Body](player/combo_visual.gd) reads movement state and Sword's animation frame. Priority is dash, attack, airborne pose, landing or dash recovery, then walking or idle. The hand anchors move Blade independently of Hitbox. Walking uses 12 full-body poses over 210 px of actual horizontal travel. The [walk shader](player/walk_interpolation.gdshader) uses `player/art/walk_motion.res` and interpolates neighboring poses. Idle uses eight flame frames. The older [walk rig](player/walk_rig.gd) and `player/body.png` are outside the live scene path. [WALK-INTERPOLATION-README.md](WALK-INTERPOLATION-README.md) describes the current approach. Earlier walk notes describe superseded revisions.
+[Body](player/combo_visual.gd) reads movement state and Sword's animation frame. Priority is dash, attack, airborne pose, landing or dash recovery, then walking or idle. The hand anchors move Blade independently of Hitbox. Idle retains eight flame frames.
 
-[Effects](effects/effects.gd) slows global time to 0.05 for hitstop, keeps the latest real-time expiry and restores 1.0. It also writes the active camera offset each frame. The [flash shader](effects/flash.gdshader) handles tint and hit feedback. Walking copies these parameters to its own material. [Afterimages](effects/afterimage.gd) fade under the active room, or under the player’s parent in the standalone scenes. Dust, jump puffs, hit sparks and death bursts use [self-freeing particles](effects/one_shot_particles.gd).
+**M4.7b walking.** [WalkPose](player/walk_pose.gd) advances two steps per 156 world pixels of signed horizontal travel at the default setting. The boot rolls from heel to toe around a stationary contact point. The other leg swings forward, the belt dips under load and the sword arm swings opposite the near leg. Two-segment joint solves place the knees and elbow. The controller starts on the forward idle boot, follows actual momentum through a turn and stops cycling on wall contact. The 0.10 s transfer into or out of the stance is visual. Jump, attack and dash interrupt it immediately.
+
+[WalkSkin](player/walk_skin.gd) uses one `MeshTexture` at a time on the existing Body sprite. The mesh samples the original `spectral_walk_idle.png` armor and eight flame cells. Its vertices update between physics ticks using a separate render pose. The sword grip and hitbox remain on the physics clock. The original 12-pose sheet, motion field, [walk shader](player/walk_interpolation.gdshader), earlier [rig](player/walk_rig.gd) and [interpolation notes](WALK-INTERPOLATION-README.md) are preserved for comparison outside the live walk.
+
+[Effects](effects/effects.gd) slows global time to 0.05 for hitstop, keeps the latest real-time expiry and restores 1.0. It also writes the active camera offset each frame. Body inherits the [flash shader](effects/flash.gdshader) from Visual during every pose, including walking. [Afterimages](effects/afterimage.gd) fade under the active room, or under the player’s parent in the standalone scenes. Dust, jump puffs, hit sparks and death bursts use [self-freeing particles](effects/one_shot_particles.gd).
 
 ### Collision and enemy contracts
 
@@ -307,6 +311,8 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 
 ## Verification baseline
 
+M4.7b passed all 28 suites at fixed 60 fps and five 300-frame scene checks after a clean Godot 4.7.2 import. Ten movement, combat and walk suites also passed at 30, 120 and 144 fps with physics at 60 Hz. Forward Plus footage at 1152 × 648 showed that the original rear boot stayed behind with interpolation both enabled and disabled. The revised legs alternate. Matched 515-tick replays against `550d280` preserved position, velocity, facing, jump, sword phases, hitbox and dash timing. Mouse position affects aim, so compare like-for-like cursor positions.
+
 M4.7a passed all 26 suites at fixed 60 fps after a clean Godot 4.7.2 import. The menu, Run, Game and both standalone levels ran for 300 headless frames each. Map, navigation, backtracking, Belfry and Village also passed at 30, 120 and 144 fps. Forward Plus map captures were inspected at 1152 × 648, 1024 × 768 and 1680 × 720. A separate two-process menu check used a fresh private slot. Continue restored the key with the gate still sealed. Opening the map left both save hashes unchanged, then the return through the West Arch reached the gate and Crest.
 
 Godot 4.7.2 imported clean M4.5 and M4.6 trees. All 24 baseline and 25 candidate suites passed at fixed 60 fps. The menu, Run, Game and both original levels completed 300 headless frames each. The cue suite also passed at 30, 120 and 144 fps and under Forward Plus at 1152 × 648. A separate WASAPI check captured non-silent output from all seven motifs on the Master bus at 48 kHz.
@@ -340,9 +346,11 @@ In M4.2, the Belfry and map suites also passed at 30, 120 and 144 fps and render
 | [test_combat.gd](tests/test_combat.gd) | Rooftop versus street detection, interrupts, hit windows, dash and damage protection, heavy resistance, shot dodge and expiry |
 | [test_combo.gd](tests/test_combo.gd) | Phases, pose anchors, buffering, cancellation and one two-damage finisher against a synthetic physics target |
 | [test_movement.gd](tests/test_movement.gd) | Collider, facing, jump, dash, recovery and pose reset |
-| [test_smooth_walk.gd](tests/test_smooth_walk.gd) | Full-body frames, afterimage texture and atlas transitions |
-| [test_walk_idle.gd](tests/test_walk_idle.gd) | Gait by distance, wall contact, idle, pose priority and grip |
-| [test_walk_interpolation.gd](tests/test_walk_interpolation.gd) | Motion texture dimensions, material parameters and continuity across the loop |
+| [test_gait.gd](tests/test_gait.gd) | 1,000 phase samples for planted heels and toes, swing clearance, limb reach, weight transfer, grip and seam |
+| [test_smooth_walk.gd](tests/test_smooth_walk.gd) | Complete mesh, flame animation, grip travel, stationary hitbox, afterimage and atlas transitions |
+| [test_walk_idle.gd](tests/test_walk_idle.gd) | Signed travel, wall contact, interrupted stops, idle, pose priority and turns |
+| [test_walk_interpolation.gd](tests/test_walk_interpolation.gd) | Render samples between physics poses, planted foot, loop continuity, shared flash and tint |
+| [test_walk_replay.gd](tests/test_walk_replay.gd) | Village input sequence with exact acceleration, braking, jump, three-hit combo and dash checks |
 
 To repeat from the repository root in PowerShell, set `$godot` to the Godot 4.7.2 console executable. The commands keep separate logs in a temporary directory so the tests do not rotate the game's normal logs.
 
@@ -364,7 +372,14 @@ foreach ($level in 'run', 'game', 'test_level', 'tile_level') {
 Get-ChildItem -LiteralPath $logs -Filter '*.log' | Select-String 'ERROR|WARNING|TESTS: (PASS|FAIL)'
 ```
 
-Check for engine errors and each suite's PASS line. To replay with graphics, use the commands below from the same PowerShell session. Omit `-- --capture-route` to skip PNG output. Captures go to the ignored `.godot/route_*.png` paths and a repeat run replaces them. The M2 run uses the prefix `route_m2_`.
+Check for engine errors and each suite's PASS line. The following command records the Village walk, stop, reversal, jump, combo and dash with the real player and camera. Enemy processing is disabled for this replay. It creates no game save. To compare another revision, use the same replay script and a fresh output path.
+
+```powershell
+& $godot --path . --windowed --resolution 1152x648 --fixed-fps 60 --disable-vsync --write-movie "$logs/walk.avi" --log-file "$logs/walk-movie.log" --script res://tests/test_walk_replay.gd
+if ($LASTEXITCODE) { throw 'Walk replay failed' }
+```
+
+To replay the routes with graphics, use the commands below from the same PowerShell session. Omit `-- --capture-route` to skip PNG output. Captures go to the ignored `.godot/route_*.png` paths and a repeat run replaces them. The M2 run uses the prefix `route_m2_`.
 
 ```powershell
 & $godot --path . --log-file "$logs/cues.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_cues.gd -- --capture-route

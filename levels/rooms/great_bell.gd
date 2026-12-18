@@ -6,10 +6,11 @@ const IRON := Color("231524")
 const WOOD := Color("412034")
 const BRASS := Color("d47d3d")
 const SUN := Color("ffdb8a")
+const HUB := Vector2(610, -870)
 
 
 func _draw() -> void:
-	var hub := Vector2(610, -870)
+	var hub := HUB
 	for radius in range(296, 90, -8):
 		draw_circle(hub, radius, Color(1, 0.56, 0.18, 0.026))
 	draw_circle(hub, 157, SUN)

@@ -30,10 +30,7 @@ func _draw() -> void:
 		var axis := Vector2.from_angle(i * TAU / 12)
 		draw_line(center + axis * 43, center + axis * (54 if i % 3 == 0 else 48), color, 2, true)
 	if ability_id.is_empty():
-		draw_arc(center + Vector2.UP * 12, 10, 0, TAU, 24, color, 5, true)
-		draw_line(center, center + Vector2.DOWN * 24, color, 5)
-		for y in [12, 21]:
-			draw_line(center + Vector2(0, y), center + Vector2(11, y), color, 4)
+		Mark.key(self, center, color)
 	else:
 		Mark.wings(self, center, 1.0, color)
 	Mark.signboard(self, Vector2(0, -181), String(item_id).capitalize().to_upper(), color)

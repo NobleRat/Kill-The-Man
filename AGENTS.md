@@ -22,3 +22,9 @@ After each completed development step, update all four files before the Git chec
 Keep `save/save_data.gd` independent of disk and scene access. Add a migration test for each schema change. For progression or storage changes, run both `tests/test_save_data.gd` and `tests/test_save_storage.gd`.
 
 Never treat unverified staging files as recovery candidates, even if cleanup fails. Use one `SaveManager` writer per slot. Pass a fresh private directory to every storage test, including gameplay tests once autosave is connected. A separate project checkout or log file does not isolate `user://`. Check every write result, and never start a replacement run just because loading failed.
+
+## M4.7a handoff
+
+Keep the map read-only. Use the live room for terrain and signs, and committed visits for destination names. When changing routes, check `tests/test_map.gd`, `tests/test_navigation.gd` and the affected room tests. Inspect the return from the Gallery and check the separate Sun Key, gate and Lightstep states in Forward Plus.
+
+Technical checks passed. The remaining map check needs an unfamiliar player navigating unaided. M4.7b and later work require a separate request.

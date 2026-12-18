@@ -42,6 +42,7 @@ position = Vector2(2224, 480)
 position = Vector2(2400, 480)
 destination_room = &"sanctum"
 destination_entry = &"West"
+sign = "EAST ARCH"
 
 [node name="WestGate" parent="." instance=ExtResource("7_gate")]
 position = Vector2(-16, 480)

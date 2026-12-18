@@ -7,6 +7,7 @@ const ID := &"captain_vesper"
 const Mark := preload("res://levels/rooms/waymark.gd")
 const STONE := Color("41243a")
 const TRIM := Color("9c574b")
+const STANDARD := Vector2(3780, 65)
 var cleared := false
 var standard_text: String:
 	get: return "WATCHYARD   /   CLAIMED" if cleared else "WATCHYARD   /   VESPER"
@@ -77,4 +78,4 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([bowl + Vector2.LEFT * 12,
 				bowl + Vector2(4, -44), bowl + Vector2(12, 0)]), light)
 	Mark.signboard(self, Vector2(2900, 230), "WATCHYARD   ›", light)
-	Mark.signboard(self, Vector2(3780, 65), standard_text, light)
+	Mark.signboard(self, STANDARD, standard_text, light)

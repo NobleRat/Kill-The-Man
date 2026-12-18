@@ -3,14 +3,18 @@ extends Control
 
 const Door := preload("res://levels/rooms/door.gd")
 const Mark := preload("res://levels/rooms/waymark.gd")
+const LocalMap := preload("res://ui/local_map.gd")
+const LocalChart := preload("res://ui/local_chart.gd")
 const PAPER := Color("ffebc8")
-const MUTED := Color("bba8ab")
-const FRAME := Color("926547")
+const MUTED := Color("cfbabb")
+const FRAME := Color("966549")
+const PANEL := Mark.INK
+const ART_SIZE := Vector2(1152, 648)
 const ACTIONS := [&"move_left", &"move_right", &"jump", &"attack", &"dash"]
 # Schematic coordinates, not world pixels. Only visited rooms and their exits appear.
 @export var layout: Dictionary[StringName, Vector2] = {
-	&"bridge": Vector2(-322, 18), &"sanctum": Vector2(0, 18),
-	&"belfry": Vector2(0, -82), &"village": Vector2(322, 18),
+	&"bridge": Vector2(-298, 0), &"sanctum": Vector2(0, 0),
+	&"belfry": Vector2(0, -58), &"village": Vector2(298, 0),
 }
 var positions: Dictionary[StringName, Vector2] = {}
 var discovered: Array[StringName] = []
@@ -19,11 +23,15 @@ var here: StringName
 var checkpoint: StringName
 var entry: StringName
 var checkpoint_label: String
+var local_map: LocalMap
+var _title_font := SystemFont.new()
 var _drain_tick := false
 @onready var game = get_parent().get_parent()
 
 
 func _ready() -> void:
+	_title_font.font_names = PackedStringArray(["Georgia", "Times New Roman", "Liberation Serif", "serif"])
+	_title_font.font_weight = 700
 	set_physics_process(false)
 	resized.connect(queue_redraw)
 
@@ -80,8 +88,15 @@ func _refresh() -> void:
 		if game.progress.visited_rooms.has(id):
 			discovered.append(id)
 			positions[id] = layout.get(id, Vector2.ZERO)
+	if checkpoint not in discovered:
+		checkpoint_label = "Unexplored"
+	local_map = LocalMap.new(game, discovered)
 	# Read authored doors off-tree, never enter a room or mutate its state.
 	for id in discovered:
+		if id == here:
+			for door in game.current_room.doors:
+				_add_route(id, door)
+			continue
 		var scene: PackedScene = game.rooms[id]
 		if not scene or not scene.can_instantiate():
 			continue
@@ -102,93 +117,164 @@ func _add_route(id: StringName, door: Door) -> void:
 		if route.from_id == target and route.to_id == id and route.gate == door.shortcut_id:
 			return
 	var gate := door.shortcut_id
-	routes.append({"from_id": id, "to_id": target, "end": positions[destination], "gate": gate,
+	routes.append({"from_id": id, "to_id": target, "end": positions[destination], "gate": gate, "manual": door.manual,
 		"locked": not gate.is_empty() and not game.progress.opened_shortcuts.has(gate)})
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("100c19bd"))
-	var scale_factor := minf(size.x / 1040.0, size.y / 600.0)
-	draw_set_transform(size * 0.5, 0, Vector2.ONE * scale_factor)
-	var panel := Rect2(-464, -246, 928, 492)
-	draw_rect(panel, Color("181322f8"))
+	if not local_map:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color("0c0913"))
+	var factor := minf(size.x / ART_SIZE.x, size.y / ART_SIZE.y)
+	draw_set_transform((size - ART_SIZE * factor) * 0.5, 0, Vector2.ONE * factor)
+	var panel := Rect2(26, 20, 1100, 608)
+	draw_rect(panel, PANEL)
 	draw_rect(panel, FRAME, false, 2)
-	draw_rect(panel.grow(-8), Color("583843"), false, 1)
-	for x in [-456, 456]:
-		for y in [-238, 238]:
-			_diamond(Vector2(x, y), 6, Mark.GOLD)
-	_text(Vector2(0, -186), "R E G I O N    M A P", 25, PAPER)
-	_text(Vector2(0, -154), "PAUSED     /     %d OF %d ROOMS VISITED" % [discovered.size(), game.rooms.size()], 14, Mark.GOLD)
-	for y in [-130, 131]:
-		draw_line(Vector2(-397, y), Vector2(397, y), Color("614045"))
-		_diamond(Vector2(0, y), 4, FRAME)
+	draw_rect(panel.grow(-7), Color("543846"), false, 1)
+	for x in [33, 1119]:
+		for y in [27, 621]:
+			_diamond(Vector2(x, y), 5, Mark.GOLD)
+	_header()
+	LocalChart.new(self, local_map).paint()
+	_guide()
+	_overview()
+
+
+func _header() -> void:
+	var rose := Vector2(81, 69)
+	draw_arc(rose, 21, 0, TAU, 48, FRAME, 1.5, true)
+	for i in 8:
+		var axis := Vector2.from_angle(TAU * i / 8)
+		var side := axis.orthogonal() * 4
+		draw_colored_polygon([rose - side, rose + axis * (28 if i % 2 == 0 else 15), rose + side],
+			Mark.GOLD if i % 2 == 0 else FRAME)
+	draw_circle(rose, 6, PANEL)
+	_diamond(rose, 4, PAPER)
+	_label(Vector2(124, 55), "LOCAL MAP", 13, Mark.GOLD)
+	draw_string(_title_font, Vector2(122, 91), String(here).capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, PAPER)
+	LocalChart.player_pin(self, Vector2(333, 70), local_map.facing)
+	_label(Vector2(362, 60), "YOU", 13, Mark.MINT)
+	_label(Vector2(362, 84), "Facing left" if local_map.facing < 0 else "Facing right", 17, PAPER)
+	LocalChart.beacon(self, Vector2(524, 70), true)
+	_label(Vector2(549, 60), "CHECKPOINT", 13, Mark.GOLD)
+	_label(Vector2(549, 84), checkpoint_label, 17, PAPER)
+	LocalChart.flag(self, Vector2(772, 70))
+	_label(Vector2(795, 60), "ENTRY", 13, MUTED)
+	_label(Vector2(795, 84), String(game.current_entry).capitalize(), 17, PAPER)
+	draw_line(Vector2(917, 45), Vector2(917, 94), FRAME)
+	_text(Vector2(1013, 60), "P A U S E D", 13, Mark.GOLD)
+	_text(Vector2(1013, 84), "M  /  Esc    Resume", 17, PAPER)
+
+
+func _guide() -> void:
+	draw_rect(Rect2(46, 380, 1060, 62), Color("2a1e2d"))
+	for y in [380, 442]:
+		draw_line(Vector2(46, y), Vector2(1106, y), FRAME)
+	var color := Mark.GOLD
+	var icon := Vector2(80, 411)
+	if local_map.has_key and not local_map.passage_open:
+		Mark.key(self, icon, color, 0.65)
+	elif here == &"bridge" or here == &"sanctum":
+		if local_map.passage_open:
+			color = Mark.MINT
+			Mark.wings(self, icon, 0.6, color)
+		else:
+			Mark.lock_plate(self, icon, color, 0.64)
+	else:
+		_diamond(icon, 8, color)
+	_label(Vector2(109, 417), local_map.heading, 18, color)
+	draw_line(Vector2(296, 397), Vector2(296, 425), FRAME)
+	_label(Vector2(318, 417), local_map.hint, 17, PAPER)
+
+
+func _overview() -> void:
+	draw_string(_title_font, Vector2(68, 529), "Region", HORIZONTAL_ALIGNMENT_LEFT, -1, 29, PAPER)
+	_label(Vector2(70, 557), "%d of %d rooms visited" % [discovered.size(), game.rooms.size()], 16, MUTED)
+	draw_line(Vector2(272, 475), Vector2(272, 587), Color("60404d"))
+	_diamond(Vector2(272, 531), 4, FRAME)
+	# Center the part of the region the player can actually see.
+	var extent := Rect2(positions[here], Vector2.ZERO)
+	for point in positions.values():
+		extent = extent.expand(point)
+	var origin := Vector2(694 - extent.get_center().x, 532)
 	for path in routes:
-		_draw_route(positions[path.from_id], path.end, path)
+		_draw_route(origin + positions[path.from_id], origin + path.end, path)
 	for id in positions:
-		_draw_room(positions[id], id if id in discovered else &"")
-	_text(Vector2(0, 169), "Checkpoint    •    " + checkpoint_label, 20, PAPER)
-	_text(Vector2(0, 209), "M   /   ESC      Resume", 16, MUTED)
+		_draw_room(origin + positions[id], id if id in discovered else &"")
 
 
 func _draw_route(a: Vector2, b: Vector2, path: Dictionary) -> void:
-	var tint := Mark.GOLD if path.locked else Mark.MINT
+	var mid := (a + b) * 0.5
 	if path.gate == &"":
-		var mid_point := (a + b) * 0.5
-		draw_line(a, b, FRAME, 3, true)
+		var next := local_map.next_room
+		var returning: bool = not next.is_empty() and ((path.from_id == here and path.to_id == next)
+			or (path.to_id == here and path.from_id == next))
+		var road := Mark.GOLD if returning else FRAME
+		draw_line(a, b, road, 2, true)
 		if a.y != b.y:
-			_text(mid_point + Vector2(-51, 5), "Ascent", 16, PAPER)
+			_text(mid + Vector2(-46, 5), "Return" if returning else "Ascent", 14, Mark.GOLD if returning else MUTED)
 		else:
-			_text(mid_point + Vector2.UP * 16, "Main road", 16, PAPER)
+			_text(mid + Vector2.UP * 11, "Side street" if path.manual else "Main road", 14, Mark.GOLD if returning else MUTED)
+		if returning:
+			var axis := (positions[next] - positions[here]).normalized()
+			var wing := axis.orthogonal() * 6
+			draw_colored_polygon([mid - axis * 6 - wing, mid + axis * 7, mid - axis * 6 + wing], road)
+		elif a.y == b.y:
+			_diamond(mid, 4, FRAME)
 		return
-	var mid := (a + b) * 0.5 + Vector2.DOWN * 55
-	var bend := Vector2(0, 55)
-	var turn := (b - a) * 0.28
-	var points := PackedVector2Array([a + turn, a + turn + bend, b - turn + bend, b - turn])
+	var tint := Mark.GOLD if path.locked else Mark.MINT
+	var bend := Vector2.DOWN * 51
+	var curve := PackedVector2Array([a, a + bend, b + bend, b])
 	if path.locked:
-		for i in points.size() - 1:
-			draw_dashed_line(points[i], points[i + 1], tint, 2, 7)
-		Mark.lock_plate(self, mid, tint)
+		for i in curve.size() - 1:
+			draw_dashed_line(curve[i], curve[i + 1], tint, 1.5, 6)
 	else:
-		draw_polyline(points, tint, 2, true)
-		_diamond(mid, 7, tint)
+		draw_polyline(curve, tint, 2, true)
+	mid += bend
 	var state := "sealed" if path.locked else "open"
-	_text(mid + Vector2.DOWN * 42, String(path.gate).capitalize() + "  /  " + state, 15, tint)
+	if path.locked and not local_map.has_key:
+		state = "needs Sun Key"
+	var caption := String(path.gate).capitalize() + "  •  " + state
+	var half := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x * 0.5 + 23
+	draw_rect(Rect2(mid - Vector2(half, 15), Vector2(half * 2, 30)), PANEL)
+	if path.locked:
+		Mark.lock_plate(self, mid + Vector2.LEFT * (half - 13), tint, 0.46)
+	else:
+		_diamond(mid + Vector2.LEFT * (half - 13), 5, tint)
+	_text(mid + Vector2(13, 5), caption, 15, tint)
 
 
 func _draw_room(at: Vector2, id: StringName) -> void:
 	var color := Mark.MINT if id == here else PAPER
+	var title := String(id).capitalize()
 	if id.is_empty():
+		title = "Unexplored"
 		color = MUTED
-	draw_circle(at, 39, Mark.INK)
-	draw_arc(at, 37, 0, TAU, 72, color, 2, true)
-	draw_arc(at, 31, 0, TAU, 72, FRAME, 1, true)
+	draw_rect(Rect2(at - Vector2(81, 18), Vector2(162, 36)), PANEL)
 	if id == here:
-		_diamond(at + Vector2.UP * 39, 7, color)
-		var caption := Vector2(128, 22) if at.y < -40 else Vector2(0, 95)
-		_text(at + caption, "YOU ARE HERE", 14, color)
-	if id.is_empty():
-		_text(at + Vector2.DOWN * 10, "?", 30, MUTED)
-	elif id == checkpoint:
-		_diamond(at + Vector2.UP * 6, 13, Mark.GOLD)
-		_diamond(at + Vector2.UP * 6, 7, PAPER)
-		for i in 3:
-			var half := 8 + i * 5
-			draw_line(at + Vector2(-half, 10 + i * 5), at + Vector2(half, 10 + i * 5), Mark.GOLD, 3)
+		draw_line(at + Vector2(-70, 17), at + Vector2(70, 17), Mark.MINT, 2)
+		_diamond(at + Vector2(-70, 17), 3, Mark.MINT)
+		_diamond(at + Vector2(70, 17), 3, Mark.MINT)
+	if id == checkpoint:
+		LocalChart.beacon(self, at + Vector2.LEFT * 57, true)
+	elif id.is_empty():
+		_text(at + Vector2(-64, 6), "?", 17, color)
+		draw_arc(at + Vector2.LEFT * 64, 12, 0, TAU, 32, color, 1.4, true)
 	else:
-		draw_arc(at, 16, PI, TAU, 32, color, 3, true)
-		for side in [-1, 1]:
-			var foot := at + Vector2(16 * side, 0)
-			draw_line(foot, foot + Vector2.DOWN * 19, color, 3)
-	var title := "Unexplored" if id.is_empty() else String(id).capitalize()
-	var label := Vector2(128, -3) if at.y < -40 else Vector2(0, 69)
-	_text(at + label, title, 22, color)
+		_diamond(at + Vector2.LEFT * 57, 7, color)
+		_diamond(at + Vector2.LEFT * 57, 3, PANEL)
+	_text(at + Vector2(9, 6), title, 18, color)
 
 
 func _diamond(at: Vector2, radius: float, tint: Color) -> void:
 	var x := Vector2.RIGHT * radius
 	var y := Vector2.DOWN * radius
-	draw_colored_polygon(PackedVector2Array([at - x, at - y, at + x, at + y]), tint)
+	draw_colored_polygon([at - x, at - y, at + x, at + y], tint)
 
 
 func _text(at: Vector2, value: String, pixels: int, tint: Color) -> void:
-	draw_string(ThemeDB.fallback_font, at - Vector2.RIGHT * 400, value, HORIZONTAL_ALIGNMENT_CENTER, 800, pixels, tint)
+	draw_string(ThemeDB.fallback_font, at - Vector2.RIGHT * 180, value, HORIZONTAL_ALIGNMENT_CENTER, 360, pixels, tint)
+
+
+func _label(at: Vector2, value: String, pixels: int, tint: Color) -> void:
+	draw_string(ThemeDB.fallback_font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, tint)

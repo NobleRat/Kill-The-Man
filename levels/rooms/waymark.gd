@@ -19,12 +19,19 @@ static func signboard(surface: CanvasItem, at: Vector2, text: String, color: Col
 	surface.draw_string(font, at + Vector2(-width * 0.5, 5), text, HORIZONTAL_ALIGNMENT_CENTER, width, 14, color)
 
 
-static func lock_plate(surface: CanvasItem, center: Vector2, color: Color) -> void:
-	surface.draw_circle(center, 25, INK)
-	surface.draw_arc(center, 22, 0, TAU, 32, color, 2, true)
-	surface.draw_circle(center + Vector2.UP * 5, 6, color)
-	surface.draw_colored_polygon(PackedVector2Array([center + Vector2.UP * 6,
-			center + Vector2(-5, 11), center + Vector2(5, 11)]), color)
+static func lock_plate(surface: CanvasItem, center: Vector2, color: Color, size := 1.0) -> void:
+	surface.draw_circle(center, 25 * size, INK)
+	surface.draw_arc(center, 22 * size, 0, TAU, 32, color, 2, true)
+	surface.draw_circle(center + Vector2.UP * 5 * size, 6 * size, color)
+	surface.draw_colored_polygon(PackedVector2Array([center + Vector2.UP * 6 * size,
+			center + Vector2(-5, 11) * size, center + Vector2(5, 11) * size]), color)
+
+
+static func key(surface: CanvasItem, center: Vector2, color: Color, size := 1.0) -> void:
+	surface.draw_arc(center + Vector2.UP * 12 * size, 10 * size, 0, TAU, 24, color, 5 * size, true)
+	surface.draw_line(center, center + Vector2.DOWN * 24 * size, color, 5 * size)
+	for y in [12, 21]:
+		surface.draw_line(center + Vector2(0, y) * size, center + Vector2(11, y) * size, color, 4 * size)
 
 
 static func wings(surface: CanvasItem, center: Vector2, size: float, color: Color) -> void:

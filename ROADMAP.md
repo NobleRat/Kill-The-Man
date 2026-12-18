@@ -1,5 +1,12 @@
 # Kill The Humans — development roadmap
 
+## M4.7a — Directional map
+
+- [x] Implement and verify the local terrain view alongside the regional overview. Show position, facing, entry, checkpoint, landmarks, exits and lock requirements. Mask unvisited destinations. Guide the Sun Key holder back to the known west gate and show the passage opening on contact. [Technical checks](ARCHITECTURE.md#verification-baseline) passed.
+- [ ] Observe an unfamiliar player identify their location and the exit back, reach the gate without coaching, then explain what changed when it opened. Record which signs and map cues they used. M4.7 remains open pending human feedback.
+
+### Planning summary before M4.7a
+
 M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.6 passed review. Next: M4.7 first-time player playtest.
 
 ## M1 — two connected rooms and a checkpoint • complete

@@ -506,3 +506,8 @@ func _respawn() -> void:
 	$Camera2D.reset_physics_interpolation()
 	# Multiple physics ticks can run before the next rendered frame.
 	$Camera2D.force_update_scroll()
+
+
+## Last movement, dash or sword turn, including while stationary.
+func facing_direction() -> int:
+	return int(_facing)

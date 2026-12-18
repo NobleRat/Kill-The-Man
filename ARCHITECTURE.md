@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated through M4.6, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records acceptance results and future work. The original review is preserved at `1f57ed8`.
+Updated through M4.7a, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records technical results and the open navigation playtest. The original review is preserved at `1f57ed8`.
 
 ## M4.7 playtest isolation
 
@@ -12,7 +12,7 @@ The two-process preflight used the extracted pack, injected a separate private `
 
 **F5 opens the [title menu](ui/main_menu.tscn).** Use the mouse or arrow keys and Enter. Continue resumes the displayed checkpoint. New Game starts on the Bridge. If a save exists, confirm replacement or press Esc to cancel. Quit closes the game.
 
-**M or Esc** opens the region map and pauses connected gameplay. Press either again to resume. Mint marks your room, a gold beacon marks the active checkpoint, and the dashed path is sealed.
+**M or Esc** pauses connected gameplay and opens the local map above the region overview. Press either again to resume. The mint dot is at your feet and the arrow shows which way you face. The flag marks your entry, a filled diamond marks your checkpoint and a hollow diamond marks an unlit beacon. A gold key marks the next step back to a known gate.
 
 **Route.** The gate on the left needs the Sun Key. Go right, jump onto the ledge over the guard, clear the gap and walk into the gold arch. In the blue Sanctum, jump onto the dais. Touch the beacon to light it and pick up the Sun Key farther right.
 
@@ -46,7 +46,7 @@ SceneTree root
     │   └── HUD/HealthDisplay
     ├── Feedback/Notice           temporary directions and unlock messages
     ├── Feedback/SaveStatus       persistent save, recovery or practice message
-    ├── Map/Hint and Map/Chart     controls and paused discovery map
+    ├── Map/Hint and Map/Chart     controls, paused side view and region overview
     └── Preview                   non-rendering SubViewport, separate World2D
 ```
 
@@ -120,13 +120,13 @@ Each [Game](levels/game.gd) creates one [RunProgress](levels/run_progress.gd). I
 
 [Map/Chart](ui/region_map.gd) runs while paused on its own CanvasLayer in Game and Run. It opens only in a committed room outside death and travel. It consumes input, pauses the tree and refuses travel. Closing releases held gameplay actions and waits for their physics input edges to expire before unpausing. Removing an open chart also releases its pause. Effects still handles real-time hitstop. Standalone levels and title menu controls are unchanged.
 
-The chart reads `visited_rooms` in catalog order. It scans visited scenes off-tree for doors, combines reverse exits by endpoints and shortcut ID, and masks unknown destinations. The map reads `opened_shortcuts`, not key possession. It never writes the save or creates a second discovery state. Current room and active checkpoint come directly from Game.
+The region overview reads `visited_rooms` in catalog order. It uses live doors in the active room and scans other visited scenes off-tree. It combines reverse exits by endpoints and shortcut ID, preserves the parallel main road and Sun Passage and masks unvisited destinations. Current room and active checkpoint come directly from Game.
 
 ### M4.2 — Belfry and vertical routes
 
 The Sanctum adds a separate `GallerySteps` TileMapLayer so the original floor is unchanged. The tower uses the same grey tiles and [ledge trim](levels/rooms/ledge_trim.gd). [GreatBell](levels/rooms/great_bell.gd) draws the fixed landmark and tower frame without adding collisions. The side lane is a safe drop. The Crown uses standard checkpoint validation and revival. Entering the tower saves discovery, not a new respawn point, until the beacon is lit. Existing v1 saves need no migration.
 
-Map/Chart's exported `layout` assigns schematic positions by catalog ID. Only committed rooms and their direct neighbors appear. Separate unnamed destinations keep distinct positions; both routes to the same neighbor share its marker. The rising connection is labeled Ascent. Give each added room a distinct map position and verify visibility before and after discovery.
+Map/Chart's exported `layout` assigns schematic positions by catalog ID. Only committed rooms and their direct neighbors appear. Separate unnamed destinations keep distinct positions. Both routes to the same neighbor share its marker. Give each added room a distinct map position and verify visibility before and after discovery.
 
 ### M4.4 — Village street
 
@@ -157,6 +157,17 @@ Room preparation checks the captain and stats before admitting the scene. Only a
 | New active checkpoint | Beacon | Expanding mint ring, filled diamond and lit label. No repeat on save retry. |
 
 [Room pulses](effects/cue_pulse.gd) expire with the room or after 0.82 s. An accepted room change clears old notices and destination banners, leaving save status separate. Keep visual feedback independent of the audio driver; activation is not a guarantee that a disk write succeeded.
+
+### M4.7a — Directional map
+
+[Map/Chart](ui/region_map.gd) owns input, pause and the regional diagram. On each open it takes a [local snapshot](ui/local_map.gd) of the committed room. The snapshot holds values in room coordinates, with no writes or retained scene nodes. [LocalChart](ui/local_chart.gd) projects that data into a side view. It fits horizontal and vertical distances separately so the whole street and all seven tower ledges remain legible. The position dot stays at the actual feet even when the arrow moves aside for a sign. [Player](player/player.gd) exposes the last movement, dash or sword facing while stationary.
+
+- Discovery is per room as in v1. The local view shows the current room's terrain, landmarks and door locations. Unvisited neighbors stay anonymous even on the signed E arch. The regional highlight follows the next known, usable connection. No second exploration record or save migration is needed.
+- The street comes from enabled TileMapLayer collisions. The current grey tiles use one axis-aligned rectangular polygon on physics layer index 0. Runs preserve exposed edges, thin one-way tops, the raised dais and the Bridge pit. The lowest entry defines street height. The bars and magic spans use their actual shapes. Dim dashed wings require the crest. Solid mint spans are active.
+- Doors keep their physical side, height, direction, interaction mode and seal. The two main arches share the EAST ARCH and WEST ARCH signs with the world. A flag uses `current_entry`. The checkpoint uses the separate checkpoint pair, including Bridge Start. Pickups disappear on collection. Great Bell and Watchyard use the same anchors as their world art. The Watchyard banner follows the restored victory flag.
+- Holding `sun_key` marks the lower West Arch in Sanctum and the bars on the Bridge only when the return is known. From a side room the first step is the Sanctum. Returning via Gallery requires dropping right before turning left. Only the `sun_passage` flag in `opened_shortcuts` clears the seal and return hint. `lightstep` is a separate unlock.
+
+The guidance and illustrated landmarks cover the four connected rooms. When editing routes, check both directions in the local view and overview. New collision shapes, additional streets or new gate types need corresponding map and traversal checks.
 
 ### Add a room in the Godot editor
 
@@ -193,7 +204,7 @@ Room preparation checks the captain and stats before admitting the scene. Only a
 | `attack` | J or left click | Both use cursor aim. Input can queue during a lock. Windup and active phases restrict running and dash start. Recovery allows a dash. |
 | `restart` | R | Starts fresh practice from persistent play; reloads practice and standalone levels. |
 | `interact` | E | Enter the marked Village arch in Sanctum. |
-| `map` / `pause` | M / Esc | Toggle the shared pause map in Game and Run. R is blocked while paused. |
+| `map` / `pause` | M / Esc | Toggle the local map and regional overview together in Game and Run. R and E are blocked while paused. |
 
 Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. [The travel lock](player/player.gd#L457) suspends both paths on Player while leaving restart available on Game.
 
@@ -296,6 +307,8 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 
 ## Verification baseline
 
+M4.7a passed all 26 suites at fixed 60 fps after a clean Godot 4.7.2 import. The menu, Run, Game and both standalone levels ran for 300 headless frames each. Map, navigation, backtracking, Belfry and Village also passed at 30, 120 and 144 fps. Forward Plus map captures were inspected at 1152 × 648, 1024 × 768 and 1680 × 720. A separate two-process menu check used a fresh private slot. Continue restored the key with the gate still sealed. Opening the map left both save hashes unchanged, then the return through the West Arch reached the gate and Crest.
+
 Godot 4.7.2 imported clean M4.5 and M4.6 trees. All 24 baseline and 25 candidate suites passed at fixed 60 fps. The menu, Run, Game and both original levels completed 300 headless frames each. The cue suite also passed at 30, 120 and 144 fps and under Forward Plus at 1152 × 648. A separate WASAPI check captured non-silent output from all seven motifs on the Master bus at 48 kHz.
 
 In M4.3 the wall and combat suites also passed at 30, 120 and 144 fps. Projectile timeouts use simulation time because hitstop can carry over between fixtures.
@@ -308,6 +321,7 @@ In M4.2, the Belfry and map suites also passed at 30, 120 and 144 fps and render
 | [test_captain.gd](tests/test_captain.gd) | Market retry, sword contact, both attack warnings, fire damage and evasion, permanent victory, revisit, reload, failed save retry and malformed encounter rejection |
 | [test_village.gd](tests/test_village.gd) | Walk through the junction, ignore E while paused, enter with E, save discovery, alert the guard, reach and reload Market, return on foot and bypass via the awning |
 | [test_belfry.gd](tests/test_belfry.gd) | Continue from a private two-room v1 fixture, climb via ASCENT, check camera and discovery, restore at Crown, drop, return and revive after death |
+| [test_navigation.gd](tests/test_navigation.gd) | Live terrain and edited tile, position and facing, arrival and checkpoint, masked signs, key-only reload, private file hashes, return detours, gallery drop, gate contact, high crossing, pit recovery and claimed yard |
 | [test_map.gd](tests/test_map.gd) | Input isolation, guard freeze, restart and travel rejection, fresh controls, checkpoint changes, masked rooms, gate state, teardown and private-slot restore |
 | [test_main_menu.gd](tests/test_main_menu.gd) | F5 scene, keyboard and mouse, initial focus, Continue, recovery, Practice, cancellation, changed slot and confirmed replacement |
 | [test_autosave.gd](tests/test_autosave.gd) | Private slot, first visits, reward route, full-health resume, stale markers and IDs, failed writes, backup and unsupported saves, retry and R |
@@ -358,6 +372,7 @@ Check for engine errors and each suite's PASS line. To replay with graphics, use
 & $godot --path . --log-file "$logs/village.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_village.gd -- --capture-route
 & $godot --path . --log-file "$logs/belfry.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_belfry.gd -- --capture-route
 & $godot --path . --log-file "$logs/map.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_map.gd -- --capture-map
+& $godot --path . --log-file "$logs/navigation.log" --resolution 1152x648 --fixed-fps 60 --disable-vsync --script res://tests/test_navigation.gd -- --capture-route
 & $godot --path . --log-file "$logs/render.log" --resolution 1280x720 --fixed-fps 30 --script res://tests/test_playthrough.gd -- --capture-route
 & $godot --path . --log-file "$logs/backtracking.log" --resolution 1152x648 --fixed-fps 60 --script res://tests/test_backtracking.gd -- --capture-route
 ```

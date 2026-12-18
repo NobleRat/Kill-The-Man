@@ -52,7 +52,13 @@
 
 - M4.6 tree `3fde207f0d97e278efdd4e3fac6e3359fd54b9a4` passed independent review. Added seven audio cues with on-screen equivalents. Tested muted rewards, beacon retries, exits, interrupts, two phase-two cleave/fire cycles with evasion and one victory event. Fixed stale exit hints and audio shutdown warnings. Clean import: 25 suites and five 300-frame scenes passed. The cue suite passed at 30, 60, 120 and 144 fps and under Forward Plus at 1152 × 648. WASAPI Master capture confirmed all seven sounds at 48 kHz.
 
+- M4.7a implemented from `914db41`. The map now pairs live room terrain, facing, entry and checkpoint markers with the regional overview. Shared signs and symbols identify exits. The key route uses the lower West Arch, including the right-hand drop from Gallery. Gate contact opens the shortcut and the Crest activates the high crossing. No save format or control changes.
+- M4.7a verification passed on Godot 4.7.2 in isolated projects and private slots. All 25 original suites plus navigation passed at 60 fps, five scenes ran 300 frames each, and five route and map suites passed at 30, 120 and 144 fps. Inspected Forward Plus layouts at 1152 × 648, 1024 × 768 and 1680 × 720. A fresh quit and Continue preserved both save hashes with the key held and gate sealed. The return to the gate and Crest passed.
+
 ## Current work
+- M4.7a technical work is complete. The next check is an unfamiliar player's unaided return to the west gate and explanation of the unlock. This supersedes the map implementation item in the earlier plan below. No M4.7b work or new build has started.
+
+### Notes before M4.7a
 - M4.6 is checkpointed at `58d0f19`. M4.7 is open: a first-time player has not yet been observed. Use the [host sheet](PLAYTEST.md) and give the participant only `KTH-First-Run.zip`. The Windows launcher was exercised with the installed Godot 4.7.2. The kit uses a separate `KTH First Run 5eb4e9fd` application directory; no engine or tester save is bundled.
 - M4.7 technical preflight passed on the extracted PCK in two graphical processes with a private slot. New Game → locked gate → Sun Key → map → west gate → Lightstep → Village → Market → Vesper defeat. Continue restored Market and the claimed yard without changing either save hash. Walking back activated the Sanctum beacon, rotated Market into backup and reached Bridge without duplicate rewards. The scratch runner was corrected to account for cursor aim, long return distance and legitimate checkpoint changes. No gameplay edits.
 

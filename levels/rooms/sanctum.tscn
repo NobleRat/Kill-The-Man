@@ -78,6 +78,7 @@ entry_id = &"Beacon"
 position = Vector2(96, 480)
 destination_room = &"bridge"
 destination_entry = &"East"
+sign = "WEST ARCH"
 direction = -1
 
 [node name="SunKey" parent="." instance=ExtResource("7_pickup")]

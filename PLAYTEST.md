@@ -1,6 +1,6 @@
 # First run • host sheet — M4.7
 
-**Status: awaiting a first-time player.** This is the observer's copy. Give the player only the extracted kit and its `START HERE.txt`. Keep this sheet and the route guide out of view. Do not demonstrate the route first.
+**Status: first feedback received; revised-build retest pending.** The kit below is the original baseline. For the [planned retest](ROADMAP.md#first-playtest-revisions), use a fresh isolated build and verify its own title and save location. Keep this observer sheet and the route guide out of view. Do not demonstrate the route or name the landmarks first.
 
 ## Start
 

@@ -9,11 +9,25 @@ These instructions apply to every development session in this project.
 - Keep the project in a runnable state whenever possible.
 - When resuming an interrupted session, read PROGRESS.md and inspect existing changes before continuing.
 - Do not redo completed work.
-- Test implemented features before marking them as completed.
+- Run focused checks while developing. Run full regression tests before accepting a completed feature. A technical pass is not human acceptance.
 - Never overwrite or discard my existing changes without permission.
 - Avoid unnecessary token consumption and repetitive analysis.
 
 Scope each checkpoint to the work just tested. Leave unrelated changes out of the commit.
+
+## Agent and session recommendations
+
+- Hermes is the primary development environment and agent. Do not routinely suggest Codex Persistent. Recommend an external tool or specialist only for a concrete advantage; explain tradeoffs and when staying here is better. Never switch agents or models, delegate project work or start implementation without user approval. Check for other active writers first.
+- Every Codex recommendation must include a ready-to-paste, self-contained prompt for an agent with only this directory. Give one objective, relevant files, acceptance checks, allowed edits, non-goals and a clear stopping point. Respect the user's current scope (planning or review is read-only unless edits are requested). Ask for evidence, unresolved risks and a handoff before the next task.
+- Include safeguards in the prompt: read project instructions and current plans, inspect Git status and diffs including untracked work, preserve existing edits and saves, isolate tests and follow the checkpoint rules below. No destructive Git operations, unrelated edits, pushes or approval bypasses. Do not run two writers in the same working tree. If the expected baseline or plan is missing, stop and ask rather than guess.
+- Offer timely workflow advice when useful: checkpoints before risky edits, branches for experiments, independent review and human playtests for subjective changes. Recommend a fresh project chat at a clean task boundary, after a long or confused thread, or when switching agents. For an unfinished task, prefer keeping useful context or summarizing it first. Never reset a session automatically.
+- When suggesting a new chat, provide a short, self-contained, paste-ready restart prompt with the project root, verified checkpoint, outstanding edits, last results, blockers and next authorized action. Mention any active jobs. Distinguish proposed work from permission to implement it.
+
+## Visual and gameplay acceptance
+
+- Track technical correctness, visual quality, gameplay feel and human acceptance separately. Record rejections even when all tests pass. Explain when a different approach would serve the game better.
+- Diagnose the problem, agree on observable visual and gameplay goals, then compare alternatives and risks. Keep the working version recoverable. With permission, prototype in isolation before spending time on integration or broad tests.
+- Show actual gameplay comparisons at normal speed and zoom. Animation requires video, GIFs or a playable demonstration, not stills alone. Obtain explicit user approval of animation and major artistic changes before integrating. Then run regressions, confirm the result in play, update the handoff and checkpoint only verified work.
 
 ## Step handoff
 
@@ -33,4 +47,4 @@ Technical checks passed. The remaining map check needs an unfamiliar player navi
 
 Keep gait changes on the visual side of the player. Compare the same [Village replay](tests/test_walk_replay.gd) before and after at gameplay zoom. Check foot contact against street features, short taps, stops, turns and the sword grip. Run the gait, walk, movement and combo suites. The replay uses a disposable Village instance with enemy processing disabled and no save writer.
 
-M4.7b is complete. Further milestones need a separate request.
+M4.7b is reopened. The user rejected the walk visually despite passing technical checks at `6c8f8ef`. Preserve it as the comparison baseline. A prototype, integration and later milestones each require separate approval.

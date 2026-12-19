@@ -1,11 +1,21 @@
 # Kill The Humans — development roadmap
 
-## M4.7b — Player walk
+## M4.7b — Player walk (reopened)
+
+**Technical checks passed at `6c8f8ef`; visual acceptance rejected.** The user found the walk unnatural, insufficiently smooth and practically unchanged. Gameplay feel remains unapproved. Keep the current implementation for comparison.
 
 - [x] Compare the original gait with interpolation on and off. Both kept the same leg forward. The revised walk alternates support, rolls through contact, shifts the player's weight and keeps the sword attached to the gauntlet.
 - [x] Inspect the [Village replay](tests/test_walk_replay.gd) at gameplay zoom across 30, 60, 120 and 144 fps. Check starts, stops, reversals, foot placement and loop seams. Preserve the response to movement, jump distance, combo phases and dash duration. [Technical verification](ARCHITECTURE.md#verification-baseline) passed.
 
-The next human review can judge the stride's pace and weight alongside the open navigation check. M4.7c and later revisions remain outside this checkpoint.
+- [x] Select a direction from the Unbound V studies: C / The Unbound, with floating fragments. This is a concept choice, not combat approval.
+- [x] Art direction for attacks: user rejected VI and selected Unbound V / C for an isolated animation test.
+- [x] User approved the Unbound V / C attack animations. Preserve the downcut, rising slash and finisher as shown. This is visual approval only; reach, input response, hit detection and feel remain untested. Ask before implementing gameplay.
+- [ ] Required for the in-game character: the green flame must visibly change shape independently of the head pose. Keep the original eyes-only face stable. Check continuous flame motion at gameplay zoom through idle, movement, jumps, dashes and all three attacks, without resetting the flame on state changes.
+- [x] Demonstrate an isolated Unbound V / C run and living flame beside the current walk on the same Village path (`Kindle-xg6ad38x`). The study uses the recorded controller speed, not new movement tuning.
+- [x] First run review: user liked the moving fragments but rejected the open palms and insufficient flame motion. Keep the fragment path and attack animations.
+- [x] Corrected Unbound V run (`Fists-39sgw24o`) accepted for now. Preserve it as the locomotion reference, not an integrated build.
+- [ ] Review the Unbound V hands (`Facet-xx0j6t2l`): simplified, angular non-attacking fingers during idle, run, both turns and combat. Visual acceptance pending. Keep arms and choreography unchanged. No in-game comparison. Dash rhythm and any later dash study remain separate. Obtain approval before integration.
+- [ ] Only after approval: integrate the chosen direction, verify transitions and gameplay feel, run full regression checks and record human acceptance. M4.7c and later revisions are not authorized.
 
 ## M4.7a — Directional map
 
@@ -14,7 +24,7 @@ The next human review can judge the stride's pace and weight alongside the open 
 
 ### Planning summary before M4.7a
 
-M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.6 passed review. Next: M4.7 first-time player playtest.
+M1 and M2 completed on 15 December 2026. [ARCHITECTURE.md](ARCHITECTURE.md) covers the running game, [room setup](ARCHITECTURE.md#add-a-room-in-the-godot-editor), [unlock setup](ARCHITECTURE.md#author-a-permanent-reward-or-shortcut) and [test commands](ARCHITECTURE.md#verification-baseline). M3 passed acceptance. M4.1 through M4.6 passed technical review. M4.7 remains open after the first playtest. The [revision plan](#first-playtest-revisions) prioritized navigation first. The status above supersedes that initial plan.
 
 ## M1 — two connected rooms and a checkpoint • complete
 
@@ -94,13 +104,34 @@ Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to
 - [x] **M4.4 — Village street.** [Village](levels/rooms/village.tscn) connects to the Sanctum with a marked E arch. [Route tests](tests/test_village.gd) cover the road in both directions, optional shop roof, Market checkpoint reload and map without entering the Belfry. All 23 suites, five scene checks and independent review passed.
 - [x] **M4.5 — Unique encounter.** [Captain Vesper](enemies/captain.gd) guards the Watchyard east of Market. [Encounter tests](tests/test_captain.gd) cover both phases, retry, revisit, saved victory (`captain_vesper`) and the returning street guard. All 24 suites, five scene checks and independent review passed.
 - [x] **M4.6 — Visual and audio cues.** [Seven motifs](effects/cues.gd) accompany attack warnings, rewards, blocked exits, arrivals and beacon activation. [Cue tests](tests/test_cues.gd) cover muted play, timing and duplicate suppression. All 25 suites, five scene checks and independent review passed.
-- [ ] **M4.7 — First-time player playtest.** The isolated kit and [host sheet](PLAYTEST.md) are ready. The scripted route and cross-process Continue passed. Still required: observe someone unfamiliar with the route, record where they lose orientation or miss the reason to return, and check the exit criteria below.
+- [ ] **M4.7 — First playtest and revision.** First player feedback received. The scripted route and cross-process Continue passed on the original build, but the map did not provide direction. The report does not confirm an unaided clear or resume. Keep the milestone open for revisions and a fresh [observed playtest](PLAYTEST.md).
+
+### First playtest revisions
+
+**Priority: make one village worth exploring before building more settlements.** The checks above record what worked technically on the original build. They do not establish that the walk looks natural, navigation is clear or combat is satisfying. The decisions below supersede earlier design targets where they conflict.
+
+#### First — fix the basics on the current route
+
+- [ ] **M4.7a — Directional map (implemented; human check pending).** Keep the regional overview, but give M a local view of the current stretch. Show the player's position and facing, actual left/right exits, landmarks, checkpoint, blocked routes and what opens them. Distinguish having the Sun Key from opening the gate. Once the key is collected, point back to the known west gate without revealing unexplored rooms. Use the same names and symbols on signs and map. **Pass:** a new player can say where they are, which exit leads back and what changed after the unlock, then reach the gate without coaching.
+- [ ] **M4.7b — Walk animation (visual result rejected).** Compare against `6c8f8ef` in motion. Check foot planting against ground speed, weight transfer, sword-arm motion, starts, stops, reversals and the loop seam. **Pass:** explicit user approval at gameplay zoom and normal speed; verify several frame rates with no obvious sliding, snapping or smearing. Preserve input response, attack timing and jump distance.
+- [ ] **M4.7c — Solid overhead surfaces.** Jump-through ledges were deliberate. Change the rule: a platform overhead stops an upward jump. Prototype the shop roof first. Give each upper path a reachable edge, stair or side approach before changing its collision. Audit Bridge, Sanctum, Belfry and active Lightstep spans individually. Do not flip the shared tileset globally. **Pass:** head contact stops ascent, landing from above works, both directions and checkpoint escapes remain possible, and new ceilings neither trap the player nor let attacks pass through solid cover.
+- [ ] **M4.7d — More responsive enemies.** Start with the common guard: a quick close strike and a longer committed lunge selected by distance. Vary follow-ups and recovery based on the player's positioning. Give each attack a distinct tell, a dodge and a punish window. Then test Vesper's fixed cleave/fire sequence and add a positional alternative if the same response still wins every exchange. **Pass:** players must adapt, can explain why they were hit and can evade with sound off. Avoid a global speed increase or random, unreadable hits. Check interrupts, repeated windups and death during a warning.
+
+#### Next — improve the Village before expanding the world
+
+- [ ] **M4.7e — Village layout and landmarks.** Block out a longer horizontal route: **entrance street → market stalls → public square with a statue fountain → broad steps → raised Watchyard entrance**. Give the square a side lane that loops back before the steps. Place carts, shopfronts and laundry where they distinguish streets, not as filler. Keep Market safe and the boss arena level. Stairs should work by walking in either direction, without repeated jumps. **Pass:** two distinct approaches rejoin, the fountain helps players orient themselves on M and in the world, and players can return from the Watchyard. Test the layout before final art.
+- [ ] **M4.7f — Fleeing villagers.** Populate the market and square with a small group of noncombatants. Give them ordinary activities, visible alarm on seeing the monster, a flight route to shelter and a calm state when safe. Place escape routes after the street layout works. **Pass:** villagers react to sight, not through solid walls; they never attack, jam stairs, block exits or crowd the boss fight. Defer schedules, dialogue and a full town simulation.
+- [ ] **M4.7g — Retest before M5.** Check navigation and movement as soon as their revisions are playable. Then use a newly packaged, isolated build for the full route with an unfamiliar player. Record wrong turns, coaching, response to attack tells, ability to describe the village by landmarks, and the actual quit/Continue result. Keep unresolved blockers visible.
+
+**Room scope.** `test_level.tscn` and `tile_level.tscn` are standalone sandboxes. Bridge, Sanctum and Belfry are connected playable rooms, not confirmed final geography. Keep them available for regression testing and existing saves; do not remove or fully dress them yet. Use the Village as the first candidate for a finished settlement. Keep the Belfry optional.
 
 **Exit test.** A player can discover the gate, find the reward, navigate back using the map, finish the encounter, quit and resume without repeating a permanent reward or getting locked in.
 
 ## M5 — scale production and release checks
 
-Start wider production after the region survives a full playthrough.
+Start wider production after the revised region passes the human exit test. Do not extend the world to compensate for a street that still feels empty.
+
+**Deferred progression, not prerequisites for M4.** Keep the Sun Key and Lightstep Crest as progression pickups. First prototype one additional active monster ability with a meaningful combat or traversal use. Design a broader ability set, collectible and usable items, equipment and an inventory only once there are real choices to manage. Review controls, balance and save compatibility before expanding those systems. Larger enemy rosters, deeper civilian behavior and additional cities and castles also wait until the Village works.
 
 | Workstream | Evidence to require before expanding |
 | --- | --- |

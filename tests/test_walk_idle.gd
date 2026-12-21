@@ -24,6 +24,8 @@ func make_block(at: Vector2, size: Vector2) -> StaticBody2D:
 func run() -> void:
 	var floor_body := make_block(Vector2(0, 10), Vector2(4000, 20))
 	var player = load("res://player/player.tscn").instantiate()
+	# These grip and boot checks target the original spectral walk only.
+	player.get_node("Visual/Body").set_script(load("res://player/combo_visual.gd"))
 	player.position = Vector2(0, -2)
 	root.add_child(player)
 	player.set_physics_process(false)

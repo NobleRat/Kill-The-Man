@@ -235,7 +235,7 @@ func _check_hits() -> void:
 
 # მოქნევის კვალი: თეთრი ნამგალი, რომელიც უკანა ბოლოსკენ ქრება.
 func _draw() -> void:
-	if _trail_alpha <= 0.0 or absf(_trail_to - _trail_from) < 0.05:
+	if not _blade.visible or _trail_alpha <= 0.0 or absf(_trail_to - _trail_from) < 0.05:
 		return
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()

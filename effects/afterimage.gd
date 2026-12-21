@@ -30,6 +30,9 @@ func copy_from(source: Node2D, opacity: float) -> void:
 			var sprite := child as Sprite2D
 			texture_filter = sprite.texture_filter
 			var color := Color(0.0, 0.0, 0.0, sprite.modulate.a * opacity)
+			if sprite.has_method("afterimage_layers"):
+				_layers.append_array(sprite.afterimage_layers(color))
+				continue
 			_layers.append({texture = sprite.texture, transform = sprite.transform, rect = sprite.get_rect(), color = color})
 	reset_physics_interpolation()
 	queue_redraw()
@@ -39,7 +42,10 @@ func _draw() -> void:
 	for layer: Dictionary in _layers:
 		if layer.has("texture"):
 			draw_set_transform_matrix(layer.transform)
-			draw_texture_rect(layer.texture, layer.rect, false, layer.color)
+			if layer.has("region"):
+				draw_texture_rect_region(layer.texture, layer.rect, layer.region, layer.color)
+			else:
+				draw_texture_rect(layer.texture, layer.rect, false, layer.color)
 			draw_set_transform_matrix(Transform2D.IDENTITY)
 		else:
 			draw_colored_polygon(layer.polygon, layer.color)

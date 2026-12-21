@@ -2,20 +2,25 @@
 
 ## M4.7b — Player walk (reopened)
 
-**Technical checks passed at `6c8f8ef`; visual acceptance rejected.** The user found the walk unnatural, insufficiently smooth and practically unchanged. Gameplay feel remains unapproved. Keep the current implementation for comparison.
+**Unbound V is integrated; human review is open.** The user rejected the earlier walk at `6c8f8ef` as unnatural and practically unchanged despite passing tests. Keep that version recoverable but out of review videos. The current review covers the whole player and the longer dash.
 
 - [x] Compare the original gait with interpolation on and off. Both kept the same leg forward. The revised walk alternates support, rolls through contact, shifts the player's weight and keeps the sword attached to the gauntlet.
 - [x] Inspect the [Village replay](tests/test_walk_replay.gd) at gameplay zoom across 30, 60, 120 and 144 fps. Check starts, stops, reversals, foot placement and loop seams. Preserve the response to movement, jump distance, combo phases and dash duration. [Technical verification](ARCHITECTURE.md#verification-baseline) passed.
 
 - [x] Select a direction from the Unbound V studies: C / The Unbound, with floating fragments. This is a concept choice, not combat approval.
 - [x] Art direction for attacks: user rejected VI and selected Unbound V / C for an isolated animation test.
-- [x] User approved the Unbound V / C attack animations. Preserve the downcut, rising slash and finisher as shown. This is visual approval only; reach, input response, hit detection and feel remain untested. Ask before implementing gameplay.
-- [ ] Required for the in-game character: the green flame must visibly change shape independently of the head pose. Keep the original eyes-only face stable. Check continuous flame motion at gameplay zoom through idle, movement, jumps, dashes and all three attacks, without resetting the flame on state changes.
+- [x] User approved the Unbound V / C downcut, rising slash and finisher study. The in-game presentation follows the original combat windows and aim. Approval of the study is separate from approval in play.
+- [x] Keep the eyes-only face and animate the green flame independently. Verified the continuous 12-drawing cycle through idle, movement, jump, dash and all three attacks in the Village recording.
 - [x] Demonstrate an isolated Unbound V / C run and living flame beside the current walk on the same Village path (`Kindle-xg6ad38x`). The study uses the recorded controller speed, not new movement tuning.
 - [x] First run review: user liked the moving fragments but rejected the open palms and insufficient flame motion. Keep the fragment path and attack animations.
-- [x] Corrected Unbound V run (`Fists-39sgw24o`) accepted for now. Preserve it as the locomotion reference, not an integrated build.
-- [ ] Review the Unbound V hands (`Facet-xx0j6t2l`): simplified, angular non-attacking fingers during idle, run, both turns and combat. Visual acceptance pending. Keep arms and choreography unchanged. No in-game comparison. Dash rhythm and any later dash study remain separate. Obtain approval before integration.
-- [ ] Only after approval: integrate the chosen direction, verify transitions and gameplay feel, run full regression checks and record human acceptance. M4.7c and later revisions are not authorized.
+- [x] Corrected Unbound V run (`Fists-39sgw24o`) accepted for now as the locomotion reference.
+- [x] User accepted the Unbound V hands (`Facet-xx0j6t2l`), including the simpler angular fingers on the non-attacking hand. Preserve both thumbs, the fists on reversals and the casting hand.
+- [x] Render the isolated fractured dash (`Wisp-9yobgakh`) at normal speed, Village scale and quarter speed. Check both directions, flame continuity, armor reassembly and return to running against the recorded controller timing.
+- [x] Integrate the fractured dash provisionally. The user requested refinement later. A non-fractured Unbound dodge with afterimages remains available.
+- [x] Integrate the selected character, idle, run, jump, landing and aimed three-hit combo. Verify attack timing, visible reach in both directions, interrupted movement and the return to idle. Run full regressions and record actual gameplay.
+- [x] Double clear dash distance from 150 to 300 px on the ground and in the air. Keep duration, cooldown and protection unchanged. Check wall contact, the sealed passage and the triple air-dash route.
+- [ ] Revisit the dash after playtesting: track the flame at normal speed, distinguish leading plates from a damaging attack, and smooth reassembly into the chosen run. Visual quality and gameplay feel remain open.
+- [ ] Get human feedback at normal speed on running, starts and stops, attack range, the non-damaging finisher scatter and control on short platforms. Do not mark M4.7b accepted on automated results. M4.7c and later revisions are not authorized.
 
 ## M4.7a — Directional map
 
@@ -113,7 +118,7 @@ Target: one versioned save in `user://`. [Run](levels/run.tscn) connects Game to
 #### First — fix the basics on the current route
 
 - [ ] **M4.7a — Directional map (implemented; human check pending).** Keep the regional overview, but give M a local view of the current stretch. Show the player's position and facing, actual left/right exits, landmarks, checkpoint, blocked routes and what opens them. Distinguish having the Sun Key from opening the gate. Once the key is collected, point back to the known west gate without revealing unexplored rooms. Use the same names and symbols on signs and map. **Pass:** a new player can say where they are, which exit leads back and what changed after the unlock, then reach the gate without coaching.
-- [ ] **M4.7b — Walk animation (visual result rejected).** Compare against `6c8f8ef` in motion. Check foot planting against ground speed, weight transfer, sword-arm motion, starts, stops, reversals and the loop seam. **Pass:** explicit user approval at gameplay zoom and normal speed; verify several frame rates with no obvious sliding, snapping or smearing. Preserve input response, attack timing and jump distance.
+- [ ] **M4.7b — Unbound V (integrated; human review pending).** Check foot contact, weight transfer, both hands, starts, stops, reversals and the loop seam. **Pass:** explicit user approval at gameplay zoom and normal speed, including the three-hit combo and 300 px dash. Preserve input response, attack timing and jump distance.
 - [ ] **M4.7c — Solid overhead surfaces.** Jump-through ledges were deliberate. Change the rule: a platform overhead stops an upward jump. Prototype the shop roof first. Give each upper path a reachable edge, stair or side approach before changing its collision. Audit Bridge, Sanctum, Belfry and active Lightstep spans individually. Do not flip the shared tileset globally. **Pass:** head contact stops ascent, landing from above works, both directions and checkpoint escapes remain possible, and new ceilings neither trap the player nor let attacks pass through solid cover.
 - [ ] **M4.7d — More responsive enemies.** Start with the common guard: a quick close strike and a longer committed lunge selected by distance. Vary follow-ups and recovery based on the player's positioning. Give each attack a distinct tell, a dodge and a punish window. Then test Vesper's fixed cleave/fire sequence and add a positional alternative if the same response still wins every exchange. **Pass:** players must adapt, can explain why they were hit and can evade with sound off. Avoid a global speed increase or random, unreadable hits. Check interrupts, repeated windups and death during a warning.
 

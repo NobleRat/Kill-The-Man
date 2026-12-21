@@ -79,10 +79,18 @@ func cross_high_path(right: bool) -> void:
 	check(game.camera.position.y == -156.0, "Jumping off the span restores normal camera lead")
 
 
-func air_dash() -> void:
+func air_dash(immediate_wall := false) -> void:
 	Input.action_press("dash")
 	await ticks(2)
 	Input.action_release("dash")
+	if immediate_wall:
+		# The longer third dash reaches the bars or the TestLevel block on tick one.
+		check(not player.is_on_floor() and player.is_on_wall() and not player._is_dashing(),
+			"An airborne dash into a wall must stop on contact")
+		check(is_equal_approx(player._dash_invincible_timer, player.dash_invincibility_time)
+			and is_equal_approx(player._dash_cooldown_timer, player.dash_cooldown),
+			"The blocked dash must actually fire and start cooldown")
+		return
 	check(player._is_dashing() and not player.is_on_floor(), "Dash should start in the air")
 	for i in 14:
 		await physics_frame
@@ -91,7 +99,7 @@ func air_dash() -> void:
 	check(player._dash_cooldown_timer > 0.0, "Dash ends in cooldown")
 
 
-func check_air_chain(direction := "move_right") -> void:
+func check_air_chain(direction := "move_right", third_hits_wall := false) -> void:
 	Input.action_press(direction)
 	Input.action_press("jump")
 	await ticks(16)
@@ -111,7 +119,7 @@ func check_air_chain(direction := "move_right") -> void:
 		await physics_frame
 		if player._dash_cooldown_timer <= 0.0:
 			break
-	await air_dash()
+	await air_dash(third_hits_wall)
 	Input.action_release(direction)
 	check(player._air_jumps_left == 0, "Repeated air dashes do not refill jumps")
 
@@ -132,7 +140,7 @@ func run() -> void:
 	# must not reach the crest from above the bars.
 	player.position = Vector2(620, 320)
 	await ticks(6)
-	await check_air_chain("move_left")
+	await check_air_chain("move_left", true)
 	await ticks(50)
 	check(player.position.x >= 20 and player.is_on_floor(), "The roof closes the aerial route into the vault")
 	check(game.progress.collected_ids.is_empty(), "No reward before opening the gate")
@@ -176,6 +184,6 @@ func run() -> void:
 		await scene_changed
 		player = current_scene.get_node("Player")
 		await ticks(6)
-		await check_air_chain()
+		await check_air_chain("move_right", level == "test_level")
 	print("LIGHTSTEP TESTS: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")
 	quit(failures)

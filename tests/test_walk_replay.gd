@@ -55,26 +55,26 @@ func run() -> void:
 			phase = sword._phase
 		if player._is_dashing():
 			dash_ticks += 1
-			check(body._current_movement in [4, 5, 6], "Dash must own the body on every active tick")
+			check(body.action == &"dash" and not body.visible and body._dash.visible, "Dash must own the body on every active tick")
 		elif phase != sword.Phase.READY:
-			check(body._current_frame == sword.get_animation_frame(), "Sword and body must share attack timing")
+			check(body.action == &"attack" and body.frame >= body.COMBO, "Sword and body must share attack timing")
 		match tick:
 			24:
-				check(player.velocity.x > 0 and body._current_locomotion >= 8, "Move and animate on first input")
+				check(player.velocity.x > 0 and body.action == &"run" and body.frame == body.PUSH, "Move and animate on first input")
 			31:
 				check(is_equal_approx(player.velocity.x, 330.0), "Acceleration must reach full speed in eight ticks")
 			150:
 				check(player.velocity.x == 0.0, "Stopping animation must not prolong braking")
 			167:
-				check(body._current_locomotion in range(8), "Must return to idle after stopping")
+				check(body.action == &"idle" and body.frame < body.PUSH, "Must return to idle after stopping")
 			236:
 				check(player.facing_direction() == 1 and player.velocity.x < 0.0, "Turn immediately while braking")
 			314:
 				start = player.position
 			315:
-				check(not player.is_on_floor() and body._current_movement == 0, "Jump must interrupt the first step")
+				check(not player.is_on_floor() and body.frame == body.AIR, "Jump must interrupt the first step")
 			355:
-				check(player.is_on_floor() and body._current_movement == 7, "Land on the original tick")
+				check(player.is_on_floor() and body.action == &"land", "Land on the original tick")
 				check(absf(player.position.x - start.x - 205.905) < 0.1, "Jump distance must be unchanged")
 				check(absf(start.y - apex - 205.855) < 0.1, "Jump height must be unchanged")
 			469:

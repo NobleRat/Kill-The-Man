@@ -53,7 +53,7 @@ signal death_finished
 
 @export_group("დეში")
 ## დეშის სიჩქარე (პიქსელი წამში). მანძილი ≈ სიჩქარე × ხანგრძლივობა.
-@export var dash_speed := 900.0
+@export var dash_speed := 1800.0
 ## რამდენ ხანს გრძელდება ერთი დეში (წამი).
 @export var dash_time := 0.16
 ## დეშის დასრულებიდან ამდენი წამი უნდა გავიდეს შემდეგ დეშამდე.
@@ -150,6 +150,7 @@ var _flash_tween: Tween
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Sprite2D = $Visual/Body
+@onready var _fracture: Node2D = $Visual/FracturedDash
 @onready var _sword: Sword = $Visual/Sword
 @onready var _material: ShaderMaterial = $Visual.material
 @onready var _health_display: HealthDisplay = $HUD/HealthDisplay
@@ -338,6 +339,7 @@ func _start_dash() -> void:
 
 func _end_dash() -> void:
 	_dash_timer = 0.0
+	_fracture.finish()
 	_dash_cooldown_timer = dash_cooldown
 	_sword.locked = false
 	# დეშის მერე ჩვეულებრივი სირბილის სიჩქარით ვაგრძელებთ (კედელთან — 0).
@@ -357,9 +359,12 @@ func _update_pose(delta: float) -> void:
 	var stretch := lerpf(1.0, dash_stretch, _dash_pose) / lerpf(1.0, air_jump_stretch, _air_jump_pose)
 	_visual.scale = Vector2(_facing * stretch, 1.0 / stretch) * MODEL_SCALE
 	_visual.skew = _facing * deg_to_rad(dash_lean) * _dash_pose
+	_fracture.sample(delta, _dash_timer, dash_time, _dash_direction)
 
 
 func _spawn_afterimage() -> void:
+	if _fracture.visible:
+		return  # The fractured poses contain their own trailing flame.
 	var ghost := AFTERIMAGE.new()
 	ghost.fade_time = ghost_fade_time
 	var level := effect_parent if effect_parent else get_parent()

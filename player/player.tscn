@@ -4,7 +4,8 @@
 [ext_resource type="Script" path="res://player/sword.gd" id="2_sword"]
 [ext_resource type="Shader" path="res://effects/flash.gdshader" id="3_flash"]
 [ext_resource type="Script" path="res://player/health_display.gd" id="4_health"]
-[ext_resource type="Script" path="res://player/combo_visual.gd" id="5_combo"]
+[ext_resource type="Script" path="res://player/unbound_visual.gd" id="5_combo"]
+[ext_resource type="Script" path="res://player/fractured_dash.gd" id="6_dash"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(42, 96)
@@ -55,9 +56,14 @@ shape = SubResource("RectangleShape2D_hitbox")
 [node name="Body" type="Sprite2D" parent="Visual"]
 texture_filter = 2
 use_parent_material = true
-scale = Vector2(0.215, 0.215)
 centered = false
 script = ExtResource("5_combo")
+
+[node name="FracturedDash" type="Node2D" parent="Visual"]
+visible = false
+texture_filter = 2
+use_parent_material = true
+script = ExtResource("6_dash")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -156)

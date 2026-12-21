@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	var player = load("res://player/player.tscn").instantiate()
+	# Retain coverage of the archived spectral mesh, not the default Unbound player.
+	player.get_node("Visual/Body").set_script(load("res://player/combo_visual.gd"))
 	root.add_child(player)
 	player.set_physics_process(false)
 	var body = player.get_node("Visual/Body")
@@ -51,6 +53,13 @@ func run() -> void:
 	check(body.texture.atlas == body.MOVEMENT_SHEET, "Dodge must restore its own pose")
 	body._apply_frame(4)
 	check(body.texture.atlas == body.SHEET, "Combat must restore its own pose")
+	check(body.texture is AtlasTexture, "Body must use a single atlas frame")
+	check(body._frames.size() == 16, "All sixteen poses must load")
+	for i in 16:
+		body._apply_frame(i)
+		var expected: Vector2 = body.position + (body.HANDS[i] + body.offset) * body.scale
+		check(expected.distance_to(sword.position + sword._blade.position) < 0.01, "Sword grip must follow hand")
+		check(absf(body.offset.y + body.BASELINES[int(i / 4)]) < 0.01, "Feet baseline must stay anchored")
 	ghost.free()
 	player.free()
 	print("FULL-BODY WALK TESTS: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")

@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	var player = load("res://player/player.tscn").instantiate()
+	# This suite exercises the archived interpolated mesh explicitly.
+	player.get_node("Visual/Body").set_script(load("res://player/combo_visual.gd"))
 	root.add_child(player)
 	player.set_physics_process(false)
 	var body = player.get_node("Visual/Body")

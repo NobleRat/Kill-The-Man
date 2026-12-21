@@ -30,8 +30,12 @@ func run() -> void:
 	player.take_hit(17, Vector2.LEFT)
 	player.place_at(Vector2(620, 420))
 	check(player._health == 83 and player.is_invincible(), "Travel must preserve HP and damage protection")
+	# Exercise the legacy ghost path explicitly; the fractured dash has an authored trail.
+	player.get_node("Visual/FracturedDash").enabled = false
 	player._start_dash()
 	player._spawn_effect(player.DASH_DUST, Vector2.LEFT)
+	check(room.get_child(0).get_script() == player.AFTERIMAGE, "Expected the original dash ghost, not dust")
+	check(room.get_child(0)._layers.size() == 3, "Fallback ghost needs one body, head and gauntlet, not the entire sheet")
 	check(room.get_child(0).global_position == player.global_position, "Ghost must belong to the active room")
 	check(room.get_child(-1).global_position == player.global_position, "Dust must appear at the player's feet")
 	player._sword.request_attack()

@@ -45,6 +45,8 @@ Technical checks passed. The remaining map check needs an unfamiliar player navi
 
 ## M4.7b handoff
 
-Keep gait changes on the visual side of the player. Compare the same [Village replay](tests/test_walk_replay.gd) before and after at gameplay zoom. Check foot contact against street features, short taps, stops, turns and the sword grip. Run the gait, walk, movement and combo suites. The replay uses a disposable Village instance with enemy processing disabled and no save writer.
+Keep gait changes on the visual side of the player. Use the [Village replay](tests/test_walk_replay.gd) for internal checks at gameplay zoom. Check foot contact against street features, short taps, stops and turns. Run the gait, walk, movement and combo suites. The replay uses a disposable Village instance with enemy processing disabled and no save writer.
+
+Show Unbound V alone in character reviews, not against the old in-game character. Preserve the accepted `Facet-xx0j6t2l` hands through reversals. For the fractured dash, check both directions at normal speed before judging slow-motion poses. Label composited footage explicitly.
 
 M4.7b is reopened. The user rejected the walk visually despite passing technical checks at `6c8f8ef`. Preserve it as the comparison baseline. A prototype, integration and later milestones each require separate approval.

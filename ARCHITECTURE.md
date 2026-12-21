@@ -1,6 +1,6 @@
 # Kill The Humans — architecture
 
-Updated through M4.7b, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) records technical results and the open navigation playtest. The original review is preserved at `1f57ed8`.
+Updated for the Unbound V integration, tested with Godot 4.7.2. [ROADMAP.md](ROADMAP.md) distinguishes technical results from the open character and navigation playtests. The original review is preserved at `1f57ed8`.
 
 ## M4.7 playtest isolation
 
@@ -63,7 +63,7 @@ SceneTree root
 2. [Room.prepare](levels/rooms/room.gd#L36) checks the scene root, entry and checkpoint references, progression IDs and sole ownership of player and camera. Game locks player input and damage. The source stays in place. [Room.apply_progress](levels/rooms/room.gd#L74) removes collected pickups and the defeated captain, then sets gate, arch and platform states before physics registration.
 3. The preview viewport isolates destination physics. [Spawn checks](levels/rooms/room.gd#L93) use the player's rectangle, room bounds, fall line, three floor rays and collision layers for obstacles, enemies, doors, gate approaches and pickups. The requested entrance and all checkpoint markers must pass. On failure the candidate is discarded, the source stays playable and `transition_failed(reason)` reports why. A bad initial entry has no safe source, so startup stays locked and reports the configuration error.
 4. Game replaces the old room, binds the new triggers and sets the effect parent, fall depth, camera bounds and spawn. Interactions stay locked through the first batch of area overlaps, which can refer to the player's previous position. Then `room_changed(room_id, entry_id)` signals that control has returned. Contact with a new beacon emits `checkpoint_activated(room_id, entry_id)`.
-5. [Camera framing](levels/game.gd#L355) fits views larger than the room and updates on resize. [Placement](player/player.gd#L470) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
+5. [Camera framing](levels/game.gd#L355) fits views larger than the room and updates on resize. [Placement](player/player.gd#L475) clears transient motion, queued actions, combo and pose state. The camera snaps by resetting smoothing and interpolation, then updating scroll even between rendered frames. Travel clears outgoing shake and high-path framing while leaving hitstop timing intact.
 
 ### Permanent unlocks during a run
 
@@ -200,15 +200,17 @@ The guidance and illustrated landmarks cover the four connected rooms. When edit
 | --- | --- | --- |
 | `move_left`, `move_right` | A/D or Left/Right | Accelerates to 330 px/s. Air control scales acceleration and friction by 0.65. |
 | `jump` | Space, W or Up | 100 ms coyote time, 120 ms press buffer, early release cuts ascent, held input auto-jumps on landing. One air jump refreshes dash cooldown. Near-simultaneous presses are filtered. |
-| `dash` | Shift | 900 px/s horizontally for a configured 160 ms, 300 ms cooldown, 150 ms buffer, 200 ms invulnerability. Can repeat in air after cooldown. Wall contact or a valid jump ends it. |
+| `dash` | Shift | 1800 px/s horizontally for a configured 160 ms, 300 ms cooldown, 150 ms buffer, 200 ms invulnerability. Can repeat in air after cooldown. Wall contact or a valid jump ends it. |
 | `attack` | J or left click | Both use cursor aim. Input can queue during a lock. Windup and active phases restrict running and dash start. Recovery allows a dash. |
 | `restart` | R | Starts fresh practice from persistent play; reloads practice and standalone levels. |
 | `interact` | E | Enter the marked Village arch in Sanctum. |
 | `map` / `pause` | M / Esc | Toggle the local map and regional overview together in Game and Run. R and E are blocked while paused. |
 
-Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. [The travel lock](player/player.gd#L457) suspends both paths on Player while leaving restart available on Game.
+Jump presses and restart arrive through `_unhandled_input`. Movement, held/released jump, attack and dash also use global input polling. [The travel lock](player/player.gd#L462) suspends both paths on Player while leaving restart available on Game.
 
-**Physics order matters.** [Player lines 171–202](player/player.gd#L171) queue attack input, tick protection and stun timers, handle dash and attack locking, apply gravity outside dash, process jump and run, then call `move_and_slide()`. Wall cancellation, pose, blinking and the fall check follow. Sword and Body run their own physics callbacks. Starting a dash refreshes the pose immediately so the first afterimage captures it.
+**Physics order matters.** [Player lines 172–203](player/player.gd#L172) queue attack input, tick protection and stun timers, handle dash and attack locking, apply gravity outside dash, process jump and run, then call `move_and_slide()`. Wall cancellation, pose, blinking and the fall check follow. Sword and Body run their own physics callbacks. Starting a dash refreshes the pose immediately.
+
+**Provisional fractured dash.** [FracturedDash](player/fractured_dash.gd) samples the existing timer for ten armor poses. It cancels parent stretch on its own drawing, mirrors at the feet and resets Visual interpolation on entry. It hides Body and Sword without disabling their physics. The plates have no hitboxes. [Dash end](player/player.gd#L340) restores Body on completion, wall, jump or placement. Disable `Visual/FracturedDash.enabled` for a stretched Unbound pose with layered afterimages instead. The toggle does not change speed or protection.
 
 ### Traversal measurements for room design
 
@@ -218,7 +220,7 @@ In a headless run at 60 physics ticks/s, the player ran right at full speed on l
 | --- | ---: | ---: |
 | Jump held to apex | ≈206 px | ≈226 px to same-height landing |
 | Second jump near first apex | ≈374 px | ≈374 px to same-height landing |
-| Unobstructed dash | 0 px | 150 px during 10 active ticks |
+| Unobstructed dash | 0 px | 300 px during 10 active ticks (ground or air, 60 Hz) |
 
 A 150 px gap like the TestLevel pit is within a running single jump. Allow room for takeoff, head clearance and landing. Test intended gates with coyote time, repeated air dashes and the air-jump refresh before treating geometry as a progression lock.
 
@@ -228,7 +230,7 @@ The [high-path camera](levels/game.gd#L336) frames 384 px below the span on land
 
 ## Combat and presentation
 
-[Sword](player/sword.gd) owns `READY → WINDUP → ACTIVE → RECOVERY`. It samples aim at swing start, emits `turn_requested` for facing and `swing_started` for the grounded lunge. The blade animates through an arc while the hit area holds the chosen aim. Active checks query overlapping bodies and areas and remember targets already hit this swing. `hit_landed` has no current subscriber.
+[Sword](player/sword.gd) owns `READY → WINDUP → ACTIVE → RECOVERY`. It samples aim at swing start, emits `turn_requested` for facing and `swing_started` for the grounded lunge. Unbound hides Blade and its trail, not the attack controller. Active checks query overlapping bodies and areas and remember targets already hit this swing. `hit_landed` has no current subscriber.
 
 | Swing | Windup | Active | Recovery | Damage |
 | --- | ---: | ---: | ---: | ---: |
@@ -237,7 +239,13 @@ The [high-path camera](levels/game.gd#L336) frames 384 px below the span on land
 
 The input buffer lasts 200 ms. Chaining opens 80 ms into recovery and expires 400 ms after active ends. Damage, death and fall recovery cancel the combo.
 
-[Body](player/combo_visual.gd) reads movement state and Sword's animation frame. Priority is dash, attack, airborne pose, landing or dash recovery, then walking or idle. The hand anchors move Blade independently of Hitbox. Idle retains eight flame frames.
+[Unbound V](player/unbound_visual.gd) is the default `Visual/Body` in [Player](player/player.tscn). Priority: dash, attack, airborne pose, landing, then grounded movement. A push-off leads to a 24-pose run driven by signed travel (132 px per stride). Jump time and vertical speed select air poses. Body reads the independent 12-drawing, 15 fps flame clock from FracturedDash even when the dash is hidden. It layers the flame between the main armor and the near arm using [foot-relative pivots](player/unbound_cels.gd) at two atlas pixels per world pixel. Facing comes from Visual once, including the hands.
+
+The downcut, rising slash and finisher sample Sword's phase and phase time. Local strike keys 5, 21 and 48 begin their active windows. Exposure rounding cannot show contact or recovery before its phase. Only the loose plates and trails rotate and scale about Sword's pivot. The peak active tips fit the 84 px forward reach from that pivot (93 px from the player origin on a level, horizontal strike). Scattering fragments in recovery do not damage targets. Unchained attacks have separate recalls. No new hit area, movement, hitstop or damage is baked into the animation.
+
+### Archived walking implementation (not the live player)
+
+The [spectral renderer](player/combo_visual.gd) remains available to the historical mesh and grip tests. It is not instantiated during normal play.
 
 **M4.7b walking.** [WalkPose](player/walk_pose.gd) advances two steps per 156 world pixels of signed horizontal travel at the default setting. The boot rolls from heel to toe around a stationary contact point. The other leg swings forward, the belt dips under load and the sword arm swings opposite the near leg. Two-segment joint solves place the knees and elbow. The controller starts on the forward idle boot, follows actual momentum through a turn and stops cycling on wall contact. The 0.10 s transfer into or out of the stance is visual. Jump, attack and dash interrupt it immediately.
 
@@ -274,16 +282,16 @@ Values below are bit masks. The four named layers are world (1), player (2), ene
 
 The common call is `take_hit(damage, direction, knockback)`. Player returns a boolean, rejecting hits while dead, travel-locked or protected. Enemies and projectiles return void. Enemy attacks depend on that boolean. Sword checks method presence and emits hit feedback without checking acceptance. This distinction matters when introducing shields, breakables or environmental hazards.
 
-On an [accepted hit](player/player.gd#L396), Player updates the HUD, flashes, cancels the combo and applies knockback. The 250 ms stun blocks running, dashing and attack starts. Jump handling still runs during stun. Damage protection lasts 800 ms and uses a separate timer from dash protection. In isolated encounters the default melee, ranged and heavy attacks removed 15, 20 and 40 HP respectively. An immediate second hit was rejected in each case.
+On an [accepted hit](player/player.gd#L401), Player updates the HUD, flashes, cancels the combo and applies knockback. The 250 ms stun blocks running, dashing and attack starts. Jump handling still runs during stun. Damage protection lasts 800 ms and uses a separate timer from dash protection. In isolated encounters the default melee, ranged and heavy attacks removed 15, 20 and 40 HP respectively. An immediate second hit was rejected in each case.
 
 ## State lifetime
 
 | Event | Preserved | Reset or updated |
 | --- | --- | --- |
 | Door | Player identity, HP, HUD, camera, configured moves, damage protection, checkpoint and progression | Room actors and effects are replaced. Incoming entry becomes the local fall return. |
-| Pit | HP, room, enemy state, death checkpoint and progression | [Player](player/player.gd#L484) returns to the local marker. The last touched beacon in this room can replace the entrance as the local return. |
+| Pit | HP, room, enemy state, death checkpoint and progression | [Player](player/player.gd#L489) returns to the local marker. The last touched beacon in this room can replace the entrance as the local return. |
 | Beacon contact | HP and encounter state | Game records and autosaves the checkpoint in persistent play. Re-entry updates the local return and retries a failed save without a second activation event. |
-| Lethal damage | Player identity, active checkpoint and progression | [Death](player/player.gd#L421) locks attacks. After 0.8 real seconds Game rebuilds the checkpoint room, revives the player at full HP and clears death feedback. Before a beacon is activated the start is the checkpoint. |
+| Lethal damage | Player identity, active checkpoint and progression | [Death](player/player.gd#L426) locks attacks. After 0.8 real seconds Game rebuilds the checkpoint room, revives the player at full HP and clears death feedback. Before a beacon is activated the start is the checkpoint. |
 | R | Effects autoload, existing disk save | [Game](levels/game.gd#L77) switches to fresh practice. [Standalone levels](levels/level.gd#L5) reload as before. |
 | Quit | Last successful autosave | Normal relaunch restores the saved checkpoint and progression, not HP, timers or exact position. Practice is discarded. |
 
@@ -310,6 +318,10 @@ The pit camera, stale jump and wall damage findings were fixed at `577709e`. [At
 - Body reads internal player timers, Blade positioning and rotation depend on two scripts, and enemy variants share node paths. Preserve the existing physics order when editing these systems.
 
 ## Verification baseline
+
+Unbound V and the doubled dash passed all 30 suites at 60 fps and five 300-frame scenes on a clean Godot 4.7.2 import. Unbound, fractured dash, movement, combo, combat, replay, walk/idle, placement, unlocks and Lightstep also passed at 30, 120 and 144 fps with 60 Hz physics. Unbound and fractured dash passed in Forward Plus. A 496-tick Village input sequence at 1152 × 648 showed two full combos in opposite directions, an angled single strike and three clear 300 px dashes including one airborne. The recording used a private SubViewport for local mouse input and no save writer. Technical verification does not establish visual acceptance.
+
+Before doubling the distance, the provisional dash passed all 29 suites at 60 fps and five 300-frame scenes after a clean import. Dash, movement, placement, replay, walk/idle, combat and combo also passed at 30, 120 and 144 fps. In Forward Plus the dash test passed and a 340-tick Village recording matched `5a2ce4e` for player and camera positions, velocity, facing, grounded state, dash and invulnerability.
 
 M4.7b passed all 28 suites at fixed 60 fps and five 300-frame scene checks after a clean Godot 4.7.2 import. Ten movement, combat and walk suites also passed at 30, 120 and 144 fps with physics at 60 Hz. Forward Plus footage at 1152 × 648 showed that the original rear boot stayed behind with interpolation both enabled and disabled. The revised legs alternate. Matched 515-tick replays against `550d280` preserved position, velocity, facing, jump, sword phases, hitbox and dash timing. Mouse position affects aim, so compare like-for-like cursor positions.
 
@@ -346,10 +358,12 @@ In M4.2, the Belfry and map suites also passed at 30, 120 and 144 fps and render
 | [test_combat.gd](tests/test_combat.gd) | Rooftop versus street detection, interrupts, hit windows, dash and damage protection, heavy resistance, shot dodge and expiry |
 | [test_combo.gd](tests/test_combo.gd) | Phases, pose anchors, buffering, cancellation and one two-damage finisher against a synthetic physics target |
 | [test_movement.gd](tests/test_movement.gd) | Collider, facing, jump, dash, recovery and pose reset |
-| [test_gait.gd](tests/test_gait.gd) | 1,000 phase samples for planted heels and toes, swing clearance, limb reach, weight transfer, grip and seam |
-| [test_smooth_walk.gd](tests/test_smooth_walk.gd) | Complete mesh, flame animation, grip travel, stationary hitbox, afterimage and atlas transitions |
-| [test_walk_idle.gd](tests/test_walk_idle.gd) | Signed travel, wall contact, interrupted stops, idle, pose priority and turns |
-| [test_walk_interpolation.gd](tests/test_walk_interpolation.gd) | Render samples between physics poses, planted foot, loop continuity, shared flash and tint |
+| [test_unbound.gd](tests/test_unbound.gd) | Default player, animated idle and flame, full stride both ways, two directed combos, peak tip positions in hitbox space, timing and return to movement |
+| [test_fractured_dash.gd](tests/test_fractured_dash.gd) | Both directions, ten poses over 300 px, flame changes, hitbox separation, wall and jump interruption, air dash, travel freeze and placement |
+| [test_gait.gd](tests/test_gait.gd) | Archived gait: 1,000 phase samples for planted heels and toes, swing clearance, limb reach, weight transfer, grip and seam |
+| [test_smooth_walk.gd](tests/test_smooth_walk.gd) | Archived mesh, flame animation, grip travel, stationary hitbox, afterimage and atlas transitions |
+| [test_walk_idle.gd](tests/test_walk_idle.gd) | Archived walk: signed travel, wall contact, interrupted stops, idle, pose priority and turns |
+| [test_walk_interpolation.gd](tests/test_walk_interpolation.gd) | Archived mesh: render samples between physics poses, planted foot, loop continuity, shared flash and tint |
 | [test_walk_replay.gd](tests/test_walk_replay.gd) | Village input sequence with exact acceleration, braking, jump, three-hit combo and dash checks |
 
 To repeat from the repository root in PowerShell, set `$godot` to the Godot 4.7.2 console executable. The commands keep separate logs in a temporary directory so the tests do not rotate the game's normal logs.
